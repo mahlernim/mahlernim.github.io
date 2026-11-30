@@ -713,6 +713,39 @@
         "theme_id": "medical-ai-data-science"
       }
     },
+    "publication:43107807": {
+      "generated_at": "2026-11-30T08:24:04+00:00",
+      "model": "gpt-5.6-luna",
+      "prompt_version": "academic-hub-v2",
+      "reasoning_effort": "medium",
+      "source_hash": "f09213ad1d468caec7fd5e2f26d573bfe5acde75315cc0e6f64b8253a16fd34c",
+      "status": "ready",
+      "summary": {
+        "en": {
+          "audience": "Clinicians, medical AI and assessment researchers, medical educators, and advanced students interested in uncertainty estimation and error analysis for decision models",
+          "key_points": [
+            "Model accuracy ranged from 83.4% to 92.0% on the Korean questions and from 84.8% to 87.7% on the English questions.",
+            "The least confident 20% of answers contained 56% to 91% of Korean errors and 62% to 72% of English errors.",
+            "Referral increased accuracy by 6 to 9 percentage points, at an estimated one-quarter to one-third of Sol's cost and less than half of its estimated response time. These cost and time figures were simulation estimates."
+          ],
+          "overview": "This exploratory in silico study evaluated whether confidence probabilities from decision models, which assign probabilities to predefined answer options, can identify errors on medical licensing questions. Jev, OpenAI Decisions, and Clef answered 435 Korean questions and 1,273 United States questions. In a simulation, each model's least confident 20% of answers were referred to the stronger model GPT-6.1 Sol.",
+          "research_context": "The publication is thematically connected to medical AI and data science through its focus on probability-based uncertainty estimation, selective referral, and error and bias analysis in evaluation datasets.",
+          "scope_note": "The study was an exploratory in silico evaluation using two licensing-examination datasets and did not validate referral in clinical practice or a real operational workflow. Cost and response-time findings were estimated, and the authors noted the need for jurisdiction-specific validation and audits of confident answers. Questions depending on Korean law or administration constituted 16% of the Korean set but 33% to 54% of errors. In the English set, questions with physician-identified quality issues constituted 15% of questions but 32% to 42% of errors. Rotating answer options changed 5% to 10% of answers; confident English errors changed less often under rotation than uncertain errors."
+        },
+        "ko": {
+          "audience": "의료 AI 연구자, 의학 평가 및 교육 연구자, 의사결정 모델의 불확실성 추정과 오류 분석에 관심 있는 임상 연구자 및 고급 학습자",
+          "key_points": [
+            "모델별 정답률은 한국어 문항에서 83.4%에서 92.0%, 영어 문항에서 84.8%에서 87.7%였다.",
+            "확신도가 가장 낮은 20%의 답변에 한국어 오류의 56%에서 91%, 영어 오류의 62%에서 72%가 포함되었다.",
+            "답변을 회부하면 정확도가 6에서 9%포인트 높아졌으며, 추정 비용은 Sol 단독 사용의 4분의 1에서 3분의 1, 추정 응답 시간은 절반 미만이었다. 이러한 비용과 시간은 시뮬레이션 추정치이다。라고 쓸 수 없음"
+          ],
+          "overview": "이 탐색적 인실리코 연구는 사전 정의된 답변 선택지별 확률을 제시하는 의사결정 모델의 확신도가 의학 면허시험 문항에서 오류를 식별하는 데 유용한지 평가했다. Jev, OpenAI Decisions, Clef는 한국어 435문항과 미국 영어 1,273문항에 답했으며, 각 모델의 확신도가 가장 낮은 20%를 더 강한 모델인 GPT-6.1 Sol에 회부하는 시뮬레이션을 수행했다.",
+          "research_context": "의료 AI 및 데이터과학에서 모델 확률을 활용한 불확실성 추정, 선택적 회부, 평가 데이터의 오류와 편향을 분석하는 주제와 연결된다.",
+          "scope_note": "이 연구는 두 면허시험 데이터셋에 대한 탐색적 인실리코 평가이며 실제 임상 환경이나 실제 의뢰 운영을 검증하지 않았다. 비용과 응답 시간은 추정치이고, 연구 결과는 관할권별 검증과 확신도가 높은 답변에 대한 별도 감사를 필요로 한다. 한국어 문항의 16%를 차지한 한국 법률 또는 행정 의존 문항이 오류의 33%에서 54%를 차지했으며, 영어 문항에서는 의사가 품질 문제를 지적한 문항이 15%였지만 오류의 32%에서 42%를 차지했다. 선택지 순서를 바꾸면 답변의 5%에서 10%가 달라졌고, 확신도가 높은 영어 오류는 선택지 순서에 따라 드물게 변했지만 불확실한 오류는 더 자주 변했다."
+        },
+        "theme_id": "medical-ai-data-science"
+      }
+    },
     "video:-wfjO8Dw0eM": {
       "generated_at": "2026-08-29T03:26:15+00:00",
       "model": "gpt-5.6-luna",
