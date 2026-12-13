@@ -1,9 +1,9 @@
 requests==2.34.2
 feedparser==6.0.14
 jinja2==3.1.6
-python-dateutil==2.9.0.post0
-openai>=1.109.0,<3
-google-genai>=2.20.0,<3
-yt-dlp>=2026.8.19
-pytest>=8.3,<9
-youtube-transcript-api>=1.2.4,<2
+python-dateutil==4.0.0
+openai>=3.60.0,<4
+google-genai>=3.6.1,<4
+yt-dlp>=2026.11.23
+pytest>=9.2.0,<10
+youtube-transcript-api>=1.2.5,<2
