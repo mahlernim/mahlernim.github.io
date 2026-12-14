@@ -1835,6 +1835,12 @@
         "theme_id": "medical-ai-data-science"
       }
     },
+    "video:ROC-NfL6mCY": {
+      "error_type": "AuthenticationError",
+      "prompt_version": "academic-hub-v2",
+      "source_hash": "12596275c7a2416fdd0e803bffddb2820ccae51cd7526186c7b46baacfbf7da9",
+      "status": "generation_failed"
+    },
     "video:S57eKkWm87Q": {
       "generated_at": "2026-08-29T03:41:28+00:00",
       "model": "gpt-5.6-luna",
@@ -2098,6 +2104,12 @@
         },
         "theme_id": "medical-ai-data-science"
       }
+    },
+    "video:Xs3FcG4NXIU": {
+      "error_type": "AuthenticationError",
+      "prompt_version": "academic-hub-v2",
+      "source_hash": "2ca05d393ace01e12182c0e1396c775a056f3005a5c11d2b0d74b71141b1a55d",
+      "status": "generation_failed"
     },
     "video:cKLrf0WesC4": {
       "generated_at": "2026-08-29T03:44:52+00:00",
