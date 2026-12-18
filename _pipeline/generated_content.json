@@ -1838,7 +1838,7 @@
     "video:ROC-NfL6mCY": {
       "error_type": "AuthenticationError",
       "prompt_version": "academic-hub-v2",
-      "source_hash": "81dfced8e6d43ab06b7318f036ce04750344dd81b38d8cd0ebd50f4aa1a7f919",
+      "source_hash": "7ff3244613c81ac3ad9ac628451b91a04b6839289a8d393be86e6e14d9e80af5",
       "status": "generation_failed"
     },
     "video:S57eKkWm87Q": {
@@ -2108,7 +2108,7 @@
     "video:Xs3FcG4NXIU": {
       "error_type": "AuthenticationError",
       "prompt_version": "academic-hub-v2",
-      "source_hash": "99f0f7fd9c8c1a4c4005e27152c7a726e79fab3b7339f91e07763af25d9709bb",
+      "source_hash": "e79fef1cad4510687e9e745915e23d92fbf25b6f030ca1d8afa272386b6916c5",
       "status": "generation_failed"
     },
     "video:cKLrf0WesC4": {
