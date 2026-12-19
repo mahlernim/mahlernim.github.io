@@ -449,3 +449,20 @@ def test_gemini_video_evidence_records_provenance(monkeypatch):
     assert metadata["video_evidence_status"] == "available"
     assert metadata["video_evidence_provider"] == "gemini_youtube"
     assert metadata["source_hash"] == source_hash(evidence)
+
+
+def test_llms_txt_generated_with_canonical_metadata_and_links():
+    build.build_site(offline=True)
+    llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+    assert "안상진 (Sangzin Ahn)" in llms
+    assert "0000-0003-2749-0014" in llms
+    assert "https://ahn-lab.org/publications/" in llms
+    assert "https://ahn-lab.org/videos/" in llms
+    assert "https://ahn-lab.org/projects/" in llms
+    assert "https://sites.mahler83.net/llms.txt" in llms
+    assert "/publications/" in llms and "PMID " in llms
+    assert "https://ahn-lab.org/videos/" in llms
+    for forbidden in ("injecode", "google-store-publisher", "angelcook"):
+        assert forbidden not in llms.lower()
+    workflow = (ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
+    assert "llms.txt" in workflow
