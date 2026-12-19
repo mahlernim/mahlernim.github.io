@@ -160,7 +160,10 @@ def build_site(offline=False):
     for item in publications:
         item["generated"] = summary_for(content, f"publication:{item['pmid']}")
 
-    render(env, "index.html", ROOT / "index.html", page="home", posts=posts[:5], videos=videos[:3], publications=publications[:6], projects=PROJECTS[:8])
+    home_videos = [item for item in videos if item["generated"].get("status") == "ready"][:3] or videos[:3]
+    home_publications = [item for item in publications if item["generated"].get("status") == "ready"][:6] or publications[:6]
+
+    render(env, "index.html", ROOT / "index.html", page="home", posts=posts[:5], videos=home_videos, publications=home_publications, projects=PROJECTS[:8])
     render(env, "posts.html", ROOT / "posts" / "index.html", page="posts", posts=posts)
     for item in posts:
         render(env, "post_detail.html", ROOT / "posts" / str(item["wordpress_id"]) / "index.html", page="posts", post=item)
@@ -171,14 +174,15 @@ def build_site(offline=False):
     for item in publications:
         render(env, "publication_detail.html", ROOT / "publications" / item["pmid"] / "index.html", page="publications", publication=item)
     render(env, "projects.html", ROOT / "projects" / "index.html", page="projects", projects=PROJECTS)
+    render(env, "privacy.html", ROOT / "privacy" / "index.html", page="privacy")
     write_sitemap(videos, publications, posts)
 
 
 def write_sitemap(videos, publications, posts):
-    routes = [(route, "") for route in ["/", "/posts/", "/videos/", "/publications/", "/projects/", "/google-timeline-visualizer/", "/ttokttok/", "/scholar-relay/", "/jev-korean-benchmark/"]]
+    routes = [(route, "") for route in ["/", "/posts/", "/videos/", "/publications/", "/projects/", "/privacy/", "/google-timeline-visualizer/", "/ttokttok/", "/scholar-relay/", "/jev-korean-benchmark/"]]
     routes += [(f"/posts/{item['wordpress_id']}/", item.get("original_modified_at", "")[:10]) for item in posts]
-    routes += [(f"/videos/{item['video_id']}/", item.get("upload_date", "")[:10]) for item in videos]
-    routes += [(f"/publications/{item['pmid']}/", "") for item in publications]
+    routes += [(f"/videos/{item['video_id']}/", item.get("upload_date", "")[:10]) for item in videos if item.get("generated", {}).get("status") == "ready"]
+    routes += [(f"/publications/{item['pmid']}/", "") for item in publications if item.get("generated", {}).get("status") == "ready"]
     body = "\n".join(
         f"  <url><loc>{BASE_URL}{route}</loc>{f'<lastmod>{lastmod}</lastmod>' if lastmod else ''}</url>"
         for route, lastmod in routes

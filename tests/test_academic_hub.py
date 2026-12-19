@@ -138,7 +138,7 @@ def test_video_schema_is_emitted_only_with_verified_upload_date():
 
 def test_index_pages_have_distinct_descriptions():
     build.build_site(offline=True)
-    pages = [ROOT / "index.html", ROOT / "posts" / "index.html", ROOT / "videos" / "index.html", ROOT / "publications" / "index.html", ROOT / "projects" / "index.html"]
+    pages = [ROOT / "index.html", ROOT / "posts" / "index.html", ROOT / "videos" / "index.html", ROOT / "publications" / "index.html", ROOT / "projects" / "index.html", ROOT / "privacy" / "index.html"]
     descriptions = []
     for page in pages:
         text = page.read_text(encoding="utf-8")
@@ -151,34 +151,49 @@ def test_index_pages_have_distinct_descriptions():
 @pytest.mark.parametrize("extra_publication", [False, True])
 def test_sitemap_uses_source_dates_and_preserves_routes(monkeypatch, tmp_path, extra_publication):
     data = tmp_path / "data"
+    pipeline = tmp_path / "_pipeline"
     data.mkdir()
+    pipeline.mkdir()
     videos = json.loads((ROOT / "data" / "videos_cache.json").read_text(encoding="utf-8"))
     publications = json.loads((ROOT / "data" / "publications_cache.json").read_text(encoding="utf-8"))
+    generated = json.loads((ROOT / "_pipeline" / "generated_content.json").read_text(encoding="utf-8"))
+    posts_doc = json.loads((ROOT / "_pipeline" / "posts.json").read_text(encoding="utf-8"))
     if extra_publication:
         publications["99999999"] = {**next(iter(publications.values())), "pmid": "99999999"}
+        generated["items"]["publication:99999999"] = {"status": "ready", "source_hash": "x", "summary": valid_summary()}
+        publications["99999998"] = {**next(iter(publications.values())), "pmid": "99999998"}
+        generated["items"]["publication:99999998"] = {"status": "pending_source", "source_hash": ""}
     for name, records in [("videos", videos), ("publications", publications)]:
         (data / f"{name}_cache.json").write_text(json.dumps(records), encoding="utf-8")
+    (pipeline / "generated_content.json").write_text(json.dumps(generated), encoding="utf-8")
+    (pipeline / "posts.json").write_text(json.dumps(posts_doc), encoding="utf-8")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "DATA", data)
+    monkeypatch.setattr(build, "PIPELINE", pipeline)
     build.build_site(offline=True)
     sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
-    post = next(iter(json.loads((ROOT / "_pipeline" / "posts.json").read_text(encoding="utf-8"))["items"].values()))
+    post = next(iter(posts_doc["items"].values()))
     route = f"https://ahn-lab.org/posts/{post['wordpress_id']}/"
     entry = sitemap.split(f"<loc>{route}</loc>", 1)[1].split("</url>", 1)[0]
     assert f"<lastmod>{post['original_modified_at'][:10]}</lastmod>" in entry
-    posts = json.loads((ROOT / "_pipeline" / "posts.json").read_text(encoding="utf-8"))["items"].values()
+    posts = posts_doc["items"].values()
+    items = generated["items"]
     expected = {f"https://ahn-lab.org{path}" for path in [
-        "/", "/posts/", "/videos/", "/publications/", "/projects/",
+        "/", "/posts/", "/videos/", "/publications/", "/projects/", "/privacy/",
         "/google-timeline-visualizer/", "/ttokttok/", "/scholar-relay/", "/jev-korean-benchmark/",
     ]}
     expected.update(f"https://ahn-lab.org/posts/{item['wordpress_id']}/" for item in posts)
-    expected.update(f"https://ahn-lab.org/videos/{item['video_id']}/" for item in videos.values())
-    expected.update(f"https://ahn-lab.org/publications/{item['pmid']}/" for item in publications.values())
+    expected.update(f"https://ahn-lab.org/videos/{item['video_id']}/" for item in videos.values() if items.get(f"video:{item['video_id']}", {}).get("status") == "ready")
+    expected.update(f"https://ahn-lab.org/publications/{item['pmid']}/" for item in publications.values() if items.get(f"publication:{item['pmid']}", {}).get("status") == "ready")
     locations = [node.text for node in ET.fromstring(sitemap).findall("{*}url/{*}loc")]
     assert set(locations) == expected
     assert len(locations) == len(set(locations)), "Duplicate sitemap URLs"
+    assert "<loc>https://ahn-lab.org/privacy/</loc>" in sitemap
     assert "<loc>https://ahn-lab.org/ttokttok/</loc>" in sitemap
     assert "<loc>https://ahn-lab.org/scholar-relay/</loc>" in sitemap
+    if extra_publication:
+        assert "<loc>https://ahn-lab.org/publications/99999999/</loc>" in sitemap
+        assert "<loc>https://ahn-lab.org/publications/99999998/</loc>" not in sitemap
     assert "build_year" not in sitemap
 
 
@@ -299,7 +314,54 @@ def test_site_uses_white_background_and_accessible_link_color():
 def test_site_has_no_copyright_footer():
     build.build_site(offline=True)
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "<footer" not in page
+    assert '<footer class="site-footer">' in page
+    assert 'href="/privacy/"' in page
+    assert "©" not in page
+
+
+def test_pending_pages_have_noindex_and_are_excluded_from_sitemap():
+    build.build_site(offline=True)
+    content = json.loads((ROOT / "_pipeline" / "generated_content.json").read_text(encoding="utf-8"))["items"]
+    sitemap_locs = set(node.text for node in ET.fromstring((ROOT / "sitemap.xml").read_text(encoding="utf-8")).findall("{*}url/{*}loc"))
+    videos = json.loads((ROOT / "data" / "videos_cache.json").read_text(encoding="utf-8"))
+    for video_id in videos:
+        html = (ROOT / "videos" / video_id / "index.html").read_text(encoding="utf-8")
+        is_ready = content.get(f"video:{video_id}", {}).get("status") == "ready"
+        url = f"https://ahn-lab.org/videos/{video_id}/"
+        if is_ready:
+            assert 'name="robots" content="noindex, follow"' not in html
+            assert url in sitemap_locs
+        else:
+            assert '<meta name="robots" content="noindex, follow">' in html
+            assert url not in sitemap_locs
+    publications = json.loads((ROOT / "data" / "publications_cache.json").read_text(encoding="utf-8"))
+    for pmid in publications:
+        html = (ROOT / "publications" / pmid / "index.html").read_text(encoding="utf-8")
+        is_ready = content.get(f"publication:{pmid}", {}).get("status") == "ready"
+        url = f"https://ahn-lab.org/publications/{pmid}/"
+        if is_ready:
+            assert 'name="robots" content="noindex, follow"' not in html
+            assert url in sitemap_locs
+        else:
+            assert '<meta name="robots" content="noindex, follow">' in html
+            assert url not in sitemap_locs
+
+
+def test_homepage_shows_only_ready_videos_without_pending_badge():
+    build.build_site(offline=True)
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert '<span class="status">준비 중</span>' not in page
+
+
+def test_privacy_page_discloses_analytics_and_adsense_without_raw_email():
+    build.build_site(offline=True)
+    page = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="canonical" href="https://ahn-lab.org/privacy/">' in page
+    assert "Cloudflare Web Analytics" in page
+    assert "Google AdSense" in page
+    assert "https://adssettings.google.com/" in page
+    assert "sangzinahn@gmail.com" not in page
+    assert 'class="email-copy"' in page
     assert "©" not in page
 
 
