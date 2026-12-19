@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 import build
+from openai import AuthenticationError
 from scripts.fetch_wordpress import clean_html, fetch_posts
-from scripts.generate_posts import validate_generated
-from scripts.generate_summaries import needs_generation
+from scripts.generate_posts import generate_one, validate_generated
+from scripts.generate_summaries import generate, needs_generation
 from scripts.content_model import MODEL_ID, POSTS_MODEL_ID, THEMES, resolve_latest_model, source_hash, validate_summary
 from scripts.fetch_youtube import _clean_caption, _verified_upload_date, fetch_gemini_video_evidence, fetch_videos
 
@@ -534,6 +535,7 @@ def test_gemini_video_evidence_is_optional(monkeypatch):
 def test_gemini_video_evidence_records_provenance(monkeypatch):
     class FakeInteractions:
         def create(self, **kwargs):
+            assert kwargs["model"] == "gemini-helium"
             assert kwargs["input"][1]["uri"].endswith("watch?v=abc")
             return types.SimpleNamespace(output_text="Grounded video evidence")
 
@@ -549,7 +551,41 @@ def test_gemini_video_evidence_records_provenance(monkeypatch):
     assert evidence == "Grounded video evidence"
     assert metadata["video_evidence_status"] == "available"
     assert metadata["video_evidence_provider"] == "gemini_youtube"
+    assert metadata["video_evidence_model"] == "gemini-helium"
     assert metadata["source_hash"] == source_hash(evidence)
+
+
+def test_authentication_error_fails_fast_in_generators():
+    class FakeAuthError(AuthenticationError):
+        def __init__(self):
+            Exception.__init__(self, "invalid key")
+
+    post_calls = 0
+    class FakeResponses:
+        def create(self, **_kwargs):
+            nonlocal post_calls
+            post_calls += 1
+            raise FakeAuthError()
+
+    summary_calls = 0
+    class FakeCompletions:
+        def create(self, **_kwargs):
+            nonlocal summary_calls
+            summary_calls += 1
+            raise FakeAuthError()
+
+    fake_client = types.SimpleNamespace(
+        responses=FakeResponses(),
+        chat=types.SimpleNamespace(completions=FakeCompletions()),
+    )
+
+    with pytest.raises(AuthenticationError):
+        generate_one(fake_client, {"original_title": "Title", "source_text": "word " * 20})
+    assert post_calls == 1
+
+    with pytest.raises(AuthenticationError):
+        generate(fake_client, "video", {"title": "Title"}, "word " * 50, "medium")
+    assert summary_calls == 1
 
 
 def test_llms_txt_generated_with_canonical_metadata_and_links():

@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 
-from openai import OpenAI
+from openai import AuthenticationError, OpenAI
 
 from scripts.content_model import (
     POSTS_MODEL_ID as MODEL_ID,
@@ -91,6 +91,8 @@ def generate_one(client, source, model_id=MODEL_ID):
                 )
                 minimum = min(60, max(10, len(source["source_text"].split()) // 2))
                 return validate_generated(json.loads(response.output_text), min_words=minimum), candidate
+            except AuthenticationError:
+                raise
             except Exception as exc:
                 last_error = exc
     raise last_error
@@ -134,6 +136,8 @@ def run(refresh=False):
                 "prompt_version": PROMPT_VERSION,
                 "generated_at": utc_now(),
             }
+        except AuthenticationError:
+            raise
         except Exception as exc:
             if not previous or previous.get("status") != "ready":
                 output[stable_id] = {

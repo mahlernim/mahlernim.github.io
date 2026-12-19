@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from openai import OpenAI
+from openai import AuthenticationError, OpenAI
 
 from scripts.content_model import (
     MODEL_ID,
@@ -85,6 +85,8 @@ def generate(client, kind, item, source_text, effort, model_id=MODEL_ID):
                     },
                 )
                 return validate_summary(json.loads(completion.choices[0].message.content)), candidate
+            except AuthenticationError:
+                raise
             except Exception as exc:
                 last_error = exc
     raise last_error
@@ -158,6 +160,8 @@ def run(mode, effort):
                     "generated_at": utc_now(),
                     "summary": summary,
                 }
+            except AuthenticationError:
+                raise
             except Exception as exc:
                 record = {
                     "status": "generation_failed",
