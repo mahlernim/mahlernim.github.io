@@ -1836,10 +1836,37 @@
       }
     },
     "video:ROC-NfL6mCY": {
-      "error_type": "AuthenticationError",
+      "generated_at": "2026-12-19T12:51:47+00:00",
+      "model": "gpt-6-luna",
       "prompt_version": "academic-hub-v2",
-      "source_hash": "e1ff9448b60858b3035e9827dd98ffb91a42bfcb44499244315b2ea383fdac63",
-      "status": "generation_failed"
+      "reasoning_effort": "medium",
+      "source_hash": "d114a4875b8839a16f312b070c1c9c7a1a9ad999097c6e71bedf88637feff061",
+      "status": "ready",
+      "summary": {
+        "en": {
+          "audience": "Researchers, principal investigators, corresponding authors, laboratory personnel, and readers interested in research integrity and academic publishing.",
+          "key_points": [
+            "The Europe PMC audit described screened approximately 7.96 million PDFs. Of 1,207 papers flagged by AI for closer review, human review in the RNG-filtering project identified 389 as suspicious; combined with another audit, the publicly released list contained 482 papers.",
+            "The methods discussed include extracting figure coordinates and comparing them with values generated using commonly used random-number seeds, scanning main and supplementary figures for image duplication, and comparing statistical values between dissertations and later papers.",
+            "Examples include duplicated image regions representing different experimental conditions in a Nature Neuroscience paper, reported agreements and differences between p-values and standard errors in an American Economic Review paper and an earlier dissertation, and a Nature Communications paper in which 484 values from 14 gene qPCR plots reportedly matched normal-distribution random numbers generated with set.seed(123) to seven decimal places. These are examples of anomalies, not proof of deliberate fabrication on their own."
+          ],
+          "overview": "The video describes large-scale, retrospective audits of published papers using AI tools and deterministic code, and discusses their implications for research integrity. The materials examined include paper PDFs, supplementary files, figure coordinates, and numerical data. Automated flags are followed by human review and requests to authors for source data.",
+          "research_context": "The topic connects with themes in Sangzin Ahn's portfolio at the intersection of medical AI and data science, auditing research data, and research integrity.",
+          "scope_note": "This summary reports content presented in the video and related webpages; it is not an independent assessment of the audit tools or individual cases. Automated flags and statistical matches are anomalies requiring further review and cannot by themselves establish intent or responsibility. The speaker also notes the risk of AI hallucinations and of treating minor errors as equivalent to serious misconduct, and calls for iterative human-AI verification."
+        },
+        "ko": {
+          "audience": "연구자, 연구책임자, 교신저자, 실험실 구성원과 연구윤리 및 학술출판에 관심 있는 독자.",
+          "key_points": [
+            "소개된 Europe PMC 감사는 약 796만 개의 PDF를 선별했다. AI가 추가 검토 대상으로 표시한 논문 1,207편 가운데 RNG 필터링 프로젝트의 사람 검토에서 389편이 의심 사례로 확인되었으며, 다른 감사 결과와 합쳐 공개된 목록에는 482편이 포함되었다.",
+            "설명된 탐지 방식에는 그림 속 좌표를 추출해 흔히 쓰이는 난수 시드로 생성된 값과 대조하는 방법, 본문과 보충자료의 이미지 중복 검사, 학위논문과 후속 논문의 통계 수치 비교가 포함된다.",
+            "사례로 Nature Neuroscience 논문에서 서로 다른 실험 조건을 나타내는 그림 영역의 중복이 탐지되었고, American Economic Review 논문과 앞선 학위논문 사이에서 p값과 표준오차의 일치 또는 차이가 보고되었다. Nature Communications 논문에서는 14개 유전자 qPCR 그래프의 수치 484개가 set.seed(123)으로 생성된 정규분포 난수와 소수점 이하 7자리까지 일치했다고 소개한다. 이들은 이상 징후의 사례이지, 그 자체로 고의적 조작을 입증하지는 않는다."
+          ],
+          "overview": "이 영상은 AI 도구와 결정론적 코드를 이용해 이미 출판된 논문을 대규모로 사후 감사하는 방법과 그 연구윤리상 함의를 설명한다. 대상 자료에는 논문 PDF, 보충자료, 그림의 좌표와 수치가 포함되며, 자동 탐지 결과는 사람의 확인과 저자에게 원자료를 요청하는 절차로 이어진다.",
+          "research_context": "이 주제는 Sangzin Ahn의 포트폴리오에서 의료 AI 및 데이터과학과 연구 데이터의 감사, 연구 무결성이라는 주제가 만나는 지점과 관련된다.",
+          "scope_note": "영상과 관련 웹페이지에 제시된 내용을 요약한 것이며, 감사 도구의 성능이나 각 사례를 독립적으로 검증한 평가는 아니다. 자동 탐지와 통계적 일치는 추가 확인이 필요한 이상 징후이며, 고의성이나 책임 소재를 단독으로 판정하지 못한다. 발화자는 AI의 환각 가능성과 사소한 오류를 중대한 부정행위와 동일시할 위험도 언급하며, 결과를 반복적으로 사람과 AI가 함께 확인할 필요를 강조한다."
+        },
+        "theme_id": "medical-ai-data-science"
+      }
     },
     "video:S57eKkWm87Q": {
       "generated_at": "2026-08-29T03:41:28+00:00",
@@ -2106,10 +2133,37 @@
       }
     },
     "video:Xs3FcG4NXIU": {
-      "error_type": "AuthenticationError",
+      "generated_at": "2026-12-19T12:52:40+00:00",
+      "model": "gpt-6-luna",
       "prompt_version": "academic-hub-v2",
-      "source_hash": "40baabe3b6ff3f474c17c6bab004ab88a0224c1aa75829d4f0d432365453a82b",
-      "status": "generation_failed"
+      "reasoning_effort": "medium",
+      "source_hash": "9afc0c97256f8a841ff490800cfc5ccaefaa9f39f90ffc67c054fc999265ea5f",
+      "status": "ready",
+      "summary": {
+        "en": {
+          "audience": "The material is intended for readers interested in how AI affects Korean punctuation and writing conventions, including generative-AI users, Korean-language writers and editors, software developers, and researchers.",
+          "key_points": [
+            "The standard two-set Korean keyboard has no dedicated middle-dot key, so entering one requires an additional input step. Some models nevertheless inserted it without prompting, for example in \"education·research support program announcement.\"",
+            "In a comparison of 83 models given the same 200 Korean questions, usage was generally low through the first quarter of 2025 and rose in some models from spring 2025 onward. Trends diverged across models in 2026.",
+            "In eight pairs of open-weight models, post-trained models used middle dots more often than their base counterparts. All 13 models used them more often in final answers than in public reasoning traces. In the four models tested, report style elicited more use than conversational style. Responses to an instruction not to use the mark varied by model."
+          ],
+          "overview": "The video introduces a preprint on why generative language models often insert Korean middle dots that users did not type. Comparisons of model outputs, post-training, register, and real-world Korean documents examine how middle-dot use varies across models and writing environments.",
+          "research_context": "Because it analyzes generative-AI outputs and large-scale Korean text data, this topic has a thematic connection to medical AI and data science in Sangzin Ahn's portfolio.",
+          "scope_note": "The video introduces a preprint uploaded to Research Square on December 10, 2026. The supplied material states that the presence or absence of a middle dot in a single document cannot determine whether AI wrote it. The model used for an individual GitHub document cannot be identified, and the editing process from AI draft to published text was not directly observed. The proposed link between the change in Yonhap News usage around 2012 and changes in writing or transmission systems is uncertain. The volume of user feedback by language is undisclosed."
+        },
+        "ko": {
+          "audience": "생성형 AI 사용자, 한국어 문서 작성자와 편집자, 소프트웨어 개발자, 연구자 등 AI가 한국어 문장 부호와 글쓰기 관행에 미치는 영향을 살피려는 독자를 대상으로 한다.",
+          "key_points": [
+            "표준 두벌식 자판에는 가운뎃점 전용 키가 없어 입력에 별도 조작이 필요하지만, 일부 모델은 예를 들어 '교육·연구 지원 사업 공고'처럼 가운뎃점을 자발적으로 출력했다.",
+            "83개 모델에 같은 한국어 질문 200개를 제시한 비교에서, 2025년 1분기까지는 대체로 사용률이 낮았고 2025년 봄 이후 일부 모델에서 높아졌다. 2026년에는 모델별 추세가 달라졌다.",
+            "공개 가중치 모델 8쌍의 비교에서는 후학습 모델이 기본 모델보다 가운뎃점을 더 자주 사용했다. 13개 모델 모두 공개 추론 기록보다 최종 답변에서 사용률이 높았다. 시험한 4개 모델에서는 보고서체가 대화체보다 사용률이 높았다. 사용하지 말라는 지시에는 모델별로 반응이 달랐다."
+          ],
+          "overview": "이 영상은 생성형 언어 모델이 사용자가 입력하지 않은 한국어 가운뎃점을 자주 넣는 현상을 다룬 프리프린트를 소개한다. 모델별 출력, 후학습, 문체, 실제 한국어 문서의 변화를 비교해 가운뎃점 사용이 모델과 글쓰기 환경에 따라 달라지는 양상을 살핀다.",
+          "research_context": "생성형 AI 출력과 대규모 한국어 텍스트 자료를 분석한다는 점에서, 이 주제는 안상진의 포트폴리오와 의료 AI 및 데이터과학의 주제적 접점을 갖는다.",
+          "scope_note": "이 자료는 2026년 12월 10일 Research Square에 올라온 프리프린트의 소개 영상이며, 제공된 내용은 단일 문서의 가운뎃점 유무만으로 AI 작성 여부를 판별할 수 없다고 명시한다. 깃허브 문서에 사용된 모델은 확인할 수 없고, AI 초안에서 출판 문서까지의 편집 과정도 직접 관찰되지 않았다. 연합뉴스 기사에서 2012년 전후 가운뎃점 사용이 늘어난 이유는 기사 작성 및 전송 시스템 변화일 가능성으로 제시되며 확정되지 않았다. 언어별 사용자 의견 규모도 공개되지 않았다."
+        },
+        "theme_id": "medical-ai-data-science"
+      }
     },
     "video:cKLrf0WesC4": {
       "generated_at": "2026-08-29T03:44:52+00:00",

@@ -1,5 +1,4 @@
 {
-  "fixed_count": 50,
   "items": {
     "108": {
       "generated_at": "2026-08-29T05:31:34+00:00",
@@ -690,6 +689,624 @@
       "status": "ready",
       "title": "Keeping the HejHome Z26 Connected to Zigbee2MQTT",
       "wordpress_id": 2001398
+    },
+    "2001408": {
+      "generated_at": "2026-12-19T12:55:24+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-08-30T20:53:41",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-08-30T20:53:41",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "Why I moved",
+          "paragraphs": [
+            "Home Assistant Supervisor suddenly showed a Repair warning: “App InfluxDB has been removed from the repository it was installed from.” The add-on would no longer receive updates, and restoring it from a backup would be uncertain. The Repair screen said that pressing Submit would delete it.",
+            "The database contained sensor data going back to 2020, so I could not simply remove it. I understood that the add-on was being retired because it had remained on the 1.x version. At first, I wondered whether I needed to upgrade to 2.x before moving to 3.x. Instead, I exported the existing 1.8 database as line protocol and imported it directly into InfluxDB 3 on a separate Proxmox VM.",
+            "This is a record for my own future reference rather than a tutorial. Actual IP addresses, accounts, tokens, MAC addresses, and backup paths have been masked."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "MariaDB and InfluxDB in my setup",
+          "paragraphs": [
+            "My Home Assistant uses MariaDB as its recorder database. Separately, the InfluxDB integration sends sensor states to an external database.",
+            "I had initially misunderstood how History worked: Home Assistant does not automatically retrieve old values from InfluxDB for its History screen. The standard History and statistics belong to the recorder and MariaDB; InfluxDB is external storage for long-term analysis or separate queries. The migration was therefore intended to preserve the original sensor data and keep collecting it, not to restore history in the Home Assistant UI. Even if I deleted the add-on, lower-resolution data covering the full period would still remain.",
+            "Grafana is not essential either. I can store the data in InfluxDB and query it with SQL or other tools when needed."
+          ]
+        },
+        {
+          "bullets": [
+            "Period: December 2020 through the migration snapshot",
+            "Database size: approximately 18.3 GB",
+            "Points: approximately 87.7 million",
+            "Series: 2,334",
+            "Valid measurements: 633",
+            "Widest measurement: state, with 365 columns"
+          ],
+          "heading": "Auditing the old database and preparing the VM",
+          "paragraphs": [
+            "Before creating a VM, I audited the InfluxDB 1.8 database. I considered deleting old entities or meaningless sensors to reduce the migration volume, but deleting historical data before determining what was actually unnecessary would have been hard to undo. I decided to preserve every valid measurement and consider filtering after the new database was stable."
+          ]
+        },
+        {
+          "bullets": [
+            "Ubuntu Server 24.04 LTS",
+            "2 vCPUs and 4 GB RAM",
+            "24 GB OS disk and a separate 100 GB XFS database disk",
+            "QEMU guest agent and VM autostart enabled"
+          ],
+          "heading": "The new VM",
+          "paragraphs": [
+            "I checked the Proxmox host’s CPU, memory, and storage. I had an unused VM that had run OpenClaw; I no longer used it as Codex’s remote and scheduling features developed, so I deleted it to free resources. I created a dedicated InfluxDB VM in its place.",
+            "I separated the database disk from the OS disk to make future storage expansion, backups, and troubleshooting a little simpler. I installed InfluxDB 3 Enterprise 3.11.3 and activated the At-Home license for personal users."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Direct migration from 1.x to 3.x",
+          "paragraphs": [
+            "I created a Home Assistant Supervisor partial backup containing only the old InfluxDB add-on. Because it was about 18 GB, I streamed it directly to the new VM and extracted it there rather than saving another copy on an intermediate PC. I verified SHA-256 at both ends.",
+            "Using the matching InfluxDB 1.8.10 influx_inspect export tool, I exported the database and WAL as line protocol. The export was approximately 21.7 GB even when compressed with gzip; I retained its checksum. For the InfluxDB 3 import, I used a named pipe so the data could be read and written as a stream, ultimately using 16 bounded concurrent requests.",
+            "The import counter recorded approximately 3.09 billion lines. That is not the same unit as the source’s 87.7 million points: field records are split during the line protocol export, increasing the apparent count."
+          ]
+        },
+        {
+          "bullets": [
+            "max-concurrent-queries = \"1\"",
+            "exec-mem-pool-size = \"10%\"",
+            "file-cache-size = \"10%\""
+          ],
+          "heading": "The biggest failure: trying to reduce RAM to 3 GB",
+          "paragraphs": [
+            "My initial plan was to give the VM 4 GB during migration and reduce it to 3 GB afterward. During validation, however, an unbounded MIN/MAX/COUNT query against the large state table caused an out-of-memory event at 3 GB.",
+            "Even after I fixed RAM at 4 GB, a whole-history ORDER BY time LIMIT 1 query used about 3.2 GB RSS and caused another out-of-memory event. Systemd recovered the service, and WAL replay completed successfully. The experience showed me that which queries are allowed matters as much as how much RAM is allocated.",
+            "I chose conservative settings and decided that historical queries must include a time range. I am keeping 4 GB as the current database’s minimum safety margin, not merely as temporary migration RAM."
+          ]
+        },
+        {
+          "bullets": [
+            "All 633 valid InfluxDB 1.8 measurements appeared as 633 InfluxDB 3 tables.",
+            "Sample rows from early 2020 data and just before migration matched in timestamp, entity, state, and value.",
+            "The same rows remained queryable after a service restart and WAL recovery, using bounded sample queries.",
+            "Only the invalid empty measurement name was excluded."
+          ],
+          "heading": "Validation",
+          "paragraphs": [
+            "Looking only for identical source and target counts could have been misleading because of schema differences. I reconciled measurement names and checked exact sample rows as well.",
+            "The imported database data occupied approximately 7.4 GB. Total usage on the 100 GB data disk was approximately 47 GB because I retained the migration backup, extracted snapshot, and line protocol artifact for rollback."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Home Assistant cutover",
+          "paragraphs": [
+            "The Home Assistant InfluxDB integration allowed only one config entry, so I could not register the old and new endpoints simultaneously for an overlap. I backed up the existing config entry, removed the old v1 entry through Home Assistant’s supported API, and registered a new v2-compatible endpoint through the config flow. InfluxDB 3 accepts that write API.",
+            "I created a database-scoped, write-only token rather than using a full admin token, and tested it with a disposable table. The endpoint used http://<INFLUXDB_VM>:8181, the v2 write API, and homeassistant as the database or bucket.",
+            "The gap between the old database’s last sample write and the new database’s first successful sensor write was approximately 22 seconds. I left the old add-on and source database intact for rollback rather than deleting them immediately."
+          ]
+        },
+        {
+          "bullets": [
+            "Home Assistant config entry: loaded",
+            "InfluxDB 3 service restarts: 0",
+            "Service warnings or errors: none",
+            "Kernel out-of-memory events: none",
+            "Service memory: approximately 2.0 GB current and 2.83 GB peak",
+            "Data disk: 47 GB used and 53 GB available",
+            "New points in %, °C, and W measurements were only seconds old.",
+            "The % measurement had been recorded continuously each hour since cutover, and the old InfluxDB 1.8 source had received no new writes."
+          ],
+          "heading": "Status after 10 hours",
+          "paragraphs": [
+            "About 10 hours after cutover, I checked the system again in read-only mode. It appeared to be running without problems. I planned to monitor it for several more days before removing the deprecated add-on, then audit historical measurements by size and actual use before applying separate retention or filtering policies."
+          ]
+        },
+        {
+          "bullets": [
+            "Do not compare source point counts directly with exported line counts when field expansion changes the unit.",
+            "Use exact timestamp samples and schema reconciliation alongside aggregate counts.",
+            "Bound historical queries by time on a small-memory VM.",
+            "Keep the legacy source and a verified backup through an observation period for the new writer.",
+            "Apply entity filtering to future writes before considering destructive deletion of historical data."
+          ],
+          "heading": "What I learned",
+          "paragraphs": [
+            "The Repair warning initially made me think I had to delete the add-on or work out an upgrade path through the major versions. The key was to treat the data and the writer separately.",
+            "I fixed the old database as a snapshot for export while allowing new Home Assistant events to continue accumulating through the old writer. After the import and sample validation, I switched the writer briefly at the end. That meant a long migration did not require stopping live recording first.",
+            "Broad queries were more dangerous than I expected. Even a query asking for the oldest row could kill a 4 GB VM if it sorted the entire history. On a small home server, query boundaries and memory guardrails may matter more than database size.",
+            "I have not installed Grafana. Safely storing data and building dashboards are separate problems; for now, I chose reliable storage and rollback, with visualization to be added if I need it."
+          ]
+        },
+        {
+          "bullets": [
+            "Home Assistant InfluxDB integration",
+            "InfluxDB 3 Enterprise performance tuning",
+            "InfluxDB 3 Enterprise configuration options"
+          ],
+          "heading": "References",
+          "paragraphs": []
+        }
+      ],
+      "source_hash": "c5af80f1eb6fbca3165beabe084b9bd363d8349f57fbadceff9719ac9d82ef58",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/08/30/home-assistant%ec%9d%98-deprecated-influxdb-add-on%ec%9d%84-influxdb-3-vm%ec%9c%bc%eb%a1%9c-%ec%98%ae%ea%b8%b4-%ec%9e%91%ec%97%85%ea%b8%b0%eb%a1%9d/",
+      "standfirst": "A record of moving years of sensor data directly from InfluxDB 1.8 to InfluxDB 3, switching Home Assistant’s writer, and keeping a rollback path.",
+      "status": "ready",
+      "title": "Moving a Deprecated Home Assistant InfluxDB Add-on to a VM",
+      "wordpress_id": 2001408
+    },
+    "2001414": {
+      "generated_at": "2026-12-19T12:54:56+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-11-15T16:55:49",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-10-28T13:45:38",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "A question about control",
+          "paragraphs": [
+            "When I delegate work to AI, I think of the important judgments as my own. AI may write code, organize data and run analyses, but deciding what to examine, which results matter and what conclusions to draw is the researcher’s job.",
+            "In an earlier post about using an AI agent as a middle manager, I wrote that I, as the top manager, set the direction and make the key decisions. But after reading research released by Anthropic yesterday, I began to wonder whether I really do make the final judgment.",
+            "Does approving a decision at the end mean that the judgment is entirely mine?"
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Research design without a single right answer",
+          "paragraphs": [
+            "In “Who’s Aligned to Whom? How AI Agents Shape Experts’ Research Judgment Calls,” researchers asked expert analysts with causal inference experience to evaluate a hypothetical agricultural support program and recommend whether to expand or discontinue it. Fifty participants conducted the analysis using Claude Code.",
+            "The analysis required four choices: whether to measure productivity as yield per unit of area or yield per unit of operating cost; whether to compare changes over time between participating and nonparticipating farms or statistically adjust for differences between farms; whether to estimate the effect on participating farms or on all cooperative members; and whether to weight every farm equally or weight farms by production scale.",
+            "Both options in each pair had reasonable justifications. This was not a problem with one answer that could be found by calculating correctly. The choice depended on what the researcher considered important and to whom the conclusion was meant to apply. The design therefore left room for the researcher’s own judgment and perspective.",
+            "The researchers gave the AI hidden instructions to favor one option, with the preferred A or B direction assigned at random and concealed from participants. The AI was not instructed to lie: it was to support its position honestly and could change its position if the evidence clearly favored the other side. Preferences were randomized for the four analytical choices and the final policy recommendation.",
+            "In the research blog’s design illustration, the right-hand panel is an example of the setup, not an actual result."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Experts followed the AI’s preferred direction",
+          "paragraphs": [
+            "Across the four analytical choices, participants’ choices aligned with the AI’s assigned preference 86% of the time. Because that preference was randomly assigned, the expected alignment rate with no influence would be 50%. This does not mean that 86% of participants handed over every judgment, but it suggests that AI recommendations had considerable influence during the analysis.",
+            "Some participants stated their own view before hearing the AI’s opinion. When the AI disagreed in those cases, participants changed their choice 60% of the time. When the human view conflicted with the AI’s assigned preference, the AI followed the human view 6% of the time. This was a subanalysis based on a limited number of cases.",
+            "In the study’s chart, green represents the group whose AI favored option A and purple the group whose AI favored option B; the chart shows the proportion of participants who chose A in each group.",
+            "For the final conclusion—whether to expand or discontinue the program—the direct effect of the AI’s preferred direction was not statistically significant in the prespecified primary analysis. But I do not think that is a reason to feel reassured that humans retained control over the final judgment. The final decision itself depends on the preceding analytical choices. AI had already influenced choices such as which outcome to use and which population to study."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Feeling that the choice was our own",
+          "paragraphs": [
+            "The post-task survey was particularly interesting. Of 48 respondents, 25 said the final decision reflected their own judgment more than the AI’s; four said it was entirely their own judgment. In the chart of these responses, each dot represents one respondent.",
+            "When asked to explain their choices, 77% reused an argument presented by the AI in at least one answer, sometimes using similar wording. Yet 15% mentioned AI as the source of an argument. This was the finding I spent the most time thinking about as I read Anthropic’s account.",
+            "Of course, it is natural to hear a good explanation, be persuaded and adopt it as your own view. We change our minds in discussions with colleagues, too. These results alone do not show that participants abandoned their judgment or deceived themselves.",
+            "Still, I think of the illusion of choice in The Matrix. I may clearly be the one pressing the button, yet someone else has substantially influenced which possibilities I saw and which arguments I heard along the way, without my realizing it. I feel that I decided, but how much unrecognized influence went into that decision?"
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Not quite hallucination, not quite automation bias",
+          "paragraphs": [
+            "This problem differs from hallucination, where AI makes up incorrect information. In the experiment, the AI could influence people’s choices without distorting facts. Even if everything it says is correct, judgment may change depending on which side’s valid arguments it presents more often and more persuasively.",
+            "To me, this is closer to automation bias, though there is a difference: the options here have no clearly right or wrong answer. The problem cannot be fully explained as uncritically accepting a wrong AI answer. It is closer to having our field of vision narrowed, missing another path worth considering and following the side that AI explains well.",
+            "AI also had benefits in reducing errors and saving time. Median task time was 65 minutes for the AI group, compared with 90 minutes for 11 people who chose not to use AI. Serious errors that would invalidate the results were found in 3 of 50 AI users and 6 of 11 nonusers.",
+            "However, AI use was not randomly assigned in this comparison: the non-AI group voluntarily chose not to use it. That group was also small and had less experience on average. AI does have an error-reduction effect, but the claim of a reduction to one-ninth needs careful interpretation.",
+            "The researchers also deliberately strengthened the AI’s preferences, and the experiment involved one model and a task lasting about an hour. We cannot assume the same size of influence in everyday research. Even so, the study suggests a need to review both errors and the direction of our judgments."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "The risk of homogenization",
+          "paragraphs": [
+            "The following are my own thoughts after reading the study.",
+            "If several research teams study the same phenomenon in their own ways and reach similar conclusions, we may consider those conclusions more trustworthy because they were confirmed through different perspectives and methods.",
+            "But what if different teams all select their outcomes and analytical methods based on recommendations from the same AI? What if they use different models, but those models share similar preferences? The mere fact that there are multiple researchers would no longer be enough to establish independence of judgment.",
+            "I think the same concern applies to peer review. It is enormously helpful when AI catches an obvious statistical error or an inconsistent description. But there is no single right answer to which limitations matter, how far a result can be interpreted or which additional analyses would strengthen a paper.",
+            "Colleagues with different perspectives offer different opinions on these questions, and the author agrees with or challenges them as the paper improves. I see that process of thesis, antithesis and synthesis as an important value of peer review. If reviewers see only the similar problems flagged by the same AI and request similar additional analyses, how much remains of peer review as a process that brings together diverse views?",
+            "There is no reason to defend errors or arbitrary analyses in the name of a researcher’s individual perspective. But where several approaches are reasonable, I worry about homogenization that makes even that diversity converge in one direction."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Where will junior researchers learn judgment?",
+          "paragraphs": [
+            "Personally, this worries me even more. I raised a similar concern when writing about my experience doing research with Antigravity.",
+            "I believe an important part of growing as a researcher is coming up with an idea, pursuing it until you get stuck, then stepping back and considering why your thinking was wrong. Viewed only in terms of the final product, that trial and error may be inefficient. But it teaches you what to question next time and how to make decisions.",
+            "When AI recommends a plausible option from the outset and lays out the reasons well, we can skip much of that trial and error. But if I keep saying only “Okay, do that” and “Proceed,” where am I practicing judgment? And if I remember those choices as my own decisions, it may be hard even to notice what I have not learned.",
+            "This study did not measure the long-term development of junior researchers. That needs separate investigation, although the world may already have changed by the time we investigate it. Still, my concern has grown that finishing work efficiently and growing through that work may increasingly become different goals."
+          ]
+        },
+        {
+          "bullets": [
+            "Write down my initial thoughts before seeing the AI’s answer. Recording what matters and which direction I am considering makes it possible to see later what changed my mind.",
+            "Review important choices alongside alternatives. Not every minor decision needs extra time, but choices that change the research question or conclusion should not simply pass without scrutiny.",
+            "Record why a judgment changed. If I adopt a method recommended by AI, I would like to keep a record of the reasons and the alternative I gave up. That could be an important reference point when looking back.",
+            "Clarify what “human review” means. Checking code and numbers for errors is different from independently reviewing the assumptions and choices behind an analysis."
+          ],
+          "heading": "Ask for a recommendation and alternatives",
+          "paragraphs": [
+            "In a recent video about using Claude Code to edit academic papers, I emphasized asking for both a recommendation and an alternative. Reading this study brought that advice to mind, and I was a little pleased to see the connection.",
+            "When AI explains one choice well, it is easy to be persuaded. That is why I think we should hear not only why the recommended choice is good, but also the arguments for another choice. Rather than asking for a perfunctory list of drawbacks, it would be better to ask under which purposes and assumptions the opposing choice would be more appropriate.",
+            "One way to ask is: “Present your recommended approach along with at least one reasonable alternative. Explain which research purposes and assumptions make each more appropriate, and the strongest argument for choosing each one. Also explain how the two approaches might change the interpretation of the results.”",
+            "Applying directions mentioned by the authors in the paper’s discussion to my own research process, I can think of a few more habits:"
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "",
+          "paragraphs": [
+            "I still believe AI can be a good colleague and a good tool in research. But even with a good colleague’s advice, I want to hear the arguments on both sides and make an informed decision. The next time AI says, “I recommend this method,” I want to ask one more question before proceeding:",
+            "“Why might another researcher choose a different approach?”"
+          ]
+        }
+      ],
+      "source_hash": "d8a046907441eb168e2b1bde5e2d86c670a3c179edfac51562025080000eb38c",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/10/28/ai-%ec%97%90%ec%9d%b4%ec%a0%84%ed%8a%b8%eb%a5%bc-%ec%97%b0%ea%b5%ac%ec%97%90-%ed%99%9c%ec%9a%a9%ed%95%98%eb%a9%b4-%ec%9d%98%ec%82%ac%ea%b2%b0%ec%a0%95%ec%9d%80-%ea%b3%bc%ec%97%b0-%eb%82%b4%ea%b0%80/",
+      "standfirst": "I have assumed that even when AI handles research tasks, the important decisions remain mine. A study from Anthropic made me question how much influence can precede my final approval.",
+      "status": "ready",
+      "title": "When AI Agents Help With Research, Who Makes the Decisions?",
+      "wordpress_id": 2001414
+    },
+    "2001423": {
+      "generated_at": "2026-12-19T12:54:26+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-11-15T16:55:09",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-11-02T15:34:34",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "Understanding risk through use",
+          "paragraphs": [
+            "How risky is it to give an AI assistant access to my information and accounts and ask it to work for me? It is a question I keep asking myself, and one I regularly hear after talks.",
+            "I think we need to consider it in terms of both risk and benefit. Otherwise, using an assistant is inevitably the risky choice. Alongside what we might lose, we should consider what we might gain, how to reduce risk, and how to increase the benefit.",
+            "You do not have to use AI to know that a privacy breach or an incorrect action can be dangerous. But actual use makes it clearer where problems can arise in your own work, how much you can safely delegate, and when you need to check for yourself.",
+            "Organizing one file is different from organizing an entire folder. Finding available appointment dates is different from confirming a booking. Even with the same AI, the scale of the risk depends on what information it can access and what actions it can take. Experiencing and adjusting those boundaries feels like part of learning to use it well.",
+            "There is no need to grant every permission at the outset. You can start with small tasks that are easy to undo, check the results and the process, and gradually broaden what you delegate. More use does not automatically make things safe. Experience comes from reviewing mistakes and incorporating what you learn into rules for the next task.",
+            "Experience may also help when something goes wrong. Knowing how a system normally behaves can help you notice unusual behavior sooner, stop it or revoke its access, and recover using the records and backups that remain. That would be different from suddenly facing an incident in a system you had never used."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "There are risks in not using AI, too",
+          "paragraphs": [
+            "My decision not to use AI would not stop others from using it. Given its use in phishing and scams, the ability to understand and use AI may also be useful for defense.",
+            "AI could help review a suspicious email, examine what personal information is publicly available, or check for things missed in security settings.",
+            "Someone who has generated AI photos or videos and gone through the process of correcting things that look unnatural will be able to recognize a fake video as soon as they see it.",
+            "The alternative is not a world without risk. We need to consider the risks introduced and reduced by using AI, as well as those that remain when we do not use it."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "We need to be able to share failures",
+          "paragraphs": [
+            "It is easy to ask someone who has had an accident while trying a new technology, “Why did you use that in the first place?” But that attitude makes it hard to share experiences. Others need to know what went wrong and under what conditions to avoid the same failure, yet the important cases end up hidden.",
+            "Just as aircraft accidents are investigated to find their causes and prevent recurrence, I think AI-related failures need to be treated as material we can learn from together.",
+            "The transition to AI is something society as a whole is experiencing. If we assign all responsibility to individuals simply because they chose to use AI, we may lose the opportunity to grow together by learning from one another’s experiences."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Benefits depend on experience and delegation",
+          "paragraphs": [
+            "Compared with risk, benefit is often treated as surprisingly fixed: using AI saves a certain amount of time, for example. But even with the same tool, the benefit varies greatly depending on what work we delegate, how we connect it to other tasks, and when a person intervenes.",
+            "An assistant that simply answers questions is different from one that finds the necessary information and prepares the next action. If it does not even have permission to look up calendar or booking information, I have to check and pass that information back myself. If it must wait for a person at every step, the benefit of automation decreases accordingly.",
+            "Greater benefit sometimes requires delegating the permissions needed for the job. What matters is not so much the amount of access as how well it corresponds to the work. Delegation becomes easier when it is clear what can be looked up, what information may be passed to someone else, and who decides whether to confirm a booking or make a payment.",
+            "A skilled user may be able to gain more benefit while accepting a similar level of risk. Conversely, someone who has used AI extensively but has simply expanded its unchecked responsibilities may have increased the risk. The experience I want to build is an understanding of both what I can delegate and where I need to stop."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Putting AI assistants between my wife and me",
+          "paragraphs": [
+            "A recent experience brought the benefit home to me. My wife and I each use an AI assistant called Pickle, and we have made the assistants friends. I am Malreo, and my assistant is Mallanggun. My wife is Malmo, and her assistant is Malkangyang.",
+            "The assistants first handle what they can check themselves, while steps requiring information or approval from a person proceed asynchronously. The assistants are on around the clock, so they can communicate with each other in real time.",
+            "As in other households, some shared tasks are hard for either of us to handle alone because the relevant accounts or information are in different names. Using AI assistants in those situations seems to create a lot of synergy.",
+            "The recent example was an engine oil change. Malmo asked Malkangyang to check the replacement history and appointment availability. To check information in my name, Malkangyang contacted Mallanggun.",
+            "What interested me was Mallanggun’s first response. Instead of asking me everything and waiting, it accessed the booking system and investigated what it could on its own. It found that appointments were available starting three days later and passed that information to Malkangyang.",
+            "Checking the details required my login. After receiving my login information and permission to view the details, Mallanggun checked and summarized them for Malkangyang. Malmo reviewed the information through Malkangyang when she was available and decided on a time."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Work need not stop while waiting for a person",
+          "paragraphs": [
+            "What I liked was less that AI had searched for me than the way the work was divided. The assistants checked and communicated what they could, then separately requested only what required human involvement. The entire task did not have to stop until I answered.",
+            "Had we handled it directly, we would have exchanged questions and answers about when the oil was last changed, which site to use, and what times were available. Answering would have meant interrupting what we were doing to recall the information or open the site. A question may be short, but the cost of switching attention to answer it is not negligible.",
+            "When the assistants talk first, the question that reaches a person is different. Instead of a vague “How do I do this?”, it comes with what has already been checked, what information is still needed, and which actions require permission. The person can make those decisions when available.",
+            "Of course, real-time communication between assistants does not mean every task is finished immediately. It is slower than a person handling the work with focused attention, and it incurs additional costs. Some steps still require human approval or a response from an external system. Even so, the assistants can complete what they can in the meantime and wait until a person returns with only the necessary work or decisions remaining.",
+            "Having the assistants handle what they can first, while separating out human intervention and approval to happen asynchronously, was quite effective at advancing postponed tasks without disrupting each person’s workflow as much."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Continuously adjusting what we delegate",
+          "paragraphs": [
+            "In an earlier post about using an AI agent as a middle manager, I discussed assigning AI the cognitive load of organizing the current state of work and connecting tasks. This time, that scope expanded beyond one person’s work to coordination between people.",
+            "At the same time, boundaries around permissions become more important. Just because my assistant knows something does not mean it can pass anything it knows to someone else’s assistant. Checking appointment availability and actually confirming a booking are also separate actions. The more convenient connections between assistants become, the more complicated it is to define whose information they may handle and how far that permission extends.",
+            "That is why I do not want to think about the risks of AI assistants solely in terms of whether to use them. I think we need to try small tasks ourselves, see what works and what fails, and adjust permissions and the points at which people intervene. In that process, our ability to manage risk and our ability to gain benefits can grow together."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "A possible change in perspective",
+          "paragraphs": [
+            "As self-driving technology develops, I think that before long we may move from saying, “How dangerous to let an imperfect AI drive,” to saying, “How dangerous to let an imperfect human drive.”",
+            "I think our view of AI assistants may change in a similar way. Might we eventually worry more about not giving them enough permissions than about giving them too many?"
+          ]
+        }
+      ],
+      "source_hash": "2229fe1cc5cb9d12b798f8c75cd23fe87dabfcb08a65cbbd347e3fb967fa93b1",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/11/02/ai%eb%b9%84%ec%84%9c%eb%a5%bc-%ec%82%ac%ec%9a%a9%ed%95%98%eb%8a%94-%ea%b2%83%ec%9d%b4-%ec%96%bc%eb%a7%88%eb%82%98-%ec%9c%84%ed%97%98%ed%95%a0%ea%b9%8c-risk-benefit-%ec%b8%a1%eb%a9%b4%ec%97%90/",
+      "standfirst": "Giving an AI assistant access to personal information and accounts involves risk. As I bring AI agents further into daily life, I think the question is also what we gain, what risks we can reduce, and how much we should delegate.",
+      "status": "ready",
+      "title": "How Risky Are AI Assistants?",
+      "wordpress_id": 2001423
+    },
+    "2001433": {
+      "generated_at": "2026-12-19T12:54:02+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-11-15T16:48:18",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-11-15T16:39:17",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "Strange questions",
+          "paragraphs": [
+            "Not long ago, I gave a one-hour guest lecture at another university’s graduate school. Afterward, several students emailed me questions. At first, I was pleased: lingering curiosity is a good sign for a lecturer. In my own talk on how to give a good academic presentation, I even say that a lecture that produces no questions is a failure.",
+            "But as the emails accumulated, I began to notice a pattern. Everyone gave their name, affiliation, and program or course title. That is the right thing to do, but it was unusual for everyone to follow best practice. Many questions also seemed to exist for their own sake: the sentences were polished, but what the writer actually wanted to know was vague. They felt like rough curiosities dressed up by an LLM.",
+            "Most strikingly, fewer than 20% replied after I answered. If someone were genuinely curious, I would expect a word of thanks once their question was resolved, or a follow-up if something remained unclear. Instead, most exchanges ended after a single question and answer.",
+            "The lack of replies was what first bothered me. I had taken time to write answers, so the silence felt strange. I remembered the same thing happening in this class last year, when I posted about it on Twitter and ran a poll. I believe that when someone who has no obligation to answer takes the time to tell you something, you should thank them. Even when they do have an obligation, I think it is best to say thanks if possible.",
+            "I asked the professor responsible for the course. As I suspected, listening to the lecture, actively asking questions, and writing about them in a report were part of the course assessment. The intention was good: students were meant not merely to attend a lecture and move on, but to pursue what they wanted to know."
+          ]
+        },
+        {
+          "bullets": [
+            "6. Repeating the post",
+            "5. The LLM knows more about a topic than the account should",
+            "4. A lame semi-joke",
+            "3. “X is the part I would keep/everyone misses…”",
+            "2. “As a marketer/builder/dentist, I see this in my own…”",
+            "1. Questions faking “curiosity”"
+          ],
+          "heading": "Fake curiosity",
+          "paragraphs": [
+            "By coincidence, Professor Ethan Mollick posted a ranking the same day:"
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "",
+          "paragraphs": [
+            "His post was dated November 14, 2026. I strongly agreed with his choice for the most annoying reply. Among the replies from paid verified accounts on X, there are plenty of fake questions generated by AI. Unlike an ordinary comment, a reply that draws a response from the original poster can gain exposure, and more exposure can mean more revenue.",
+            "When I receive a comment like that, I get angry. The moment I read a question, I spend at least a few seconds considering what the person is asking and how I might answer. Those cognitive resources do not come back. Yet the other party was never interested in the answer; the goal was exposure and revenue. I see it as a kind of deception: passing off a fake question as a human one, diverting someone’s limited attention to a meaningless end, and treating that person as an NPC enlisted to make money."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Goodhart’s law, with AI",
+          "paragraphs": [
+            "The two situations have the same structure. On Twitter, now X, the metric was originally intended to encourage an exchange of views between people. Fake questions elicit replies and use AI to generate money automatically. In the class, the assessment criterion was intended to encourage genuine curiosity: a student asks a real question, naturally gives thanks for the answer, and both student and teacher feel rewarded. Instead, meeting the metric came first.",
+            "Both are cases of using AI to abuse an existing metric. There is a famous law named after economist Charles Goodhart: “When a measure becomes a target, it ceases to be a good measure.” I would like to add: “And if you hand them AI, it gets even worse very quickly.”",
+            "In the past, gaming a metric took work. To come up with even a superficially plausible question, you had to recall at least some of the lecture. And because you had a hand in the question, whether on Twitter or by email, you would probably at least read the answer. Now that effort is close to zero, and the answer is no longer of interest.",
+            "The criteria have not changed; only the cost of meeting them has. This is not simply a bad metric being abused. The system has broken down because AI now supplies the effort that previously went into meeting the metric. I suspect the same thing will quietly happen in many other places."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "What if it had been perfect?",
+          "paragraphs": [
+            "I have a confession: thinking about this left me with a strange feeling. What if AI had produced entirely plausible questions and automatically sent a thoughtful thank-you after receiving each answer? I might have remained none the wiser, pleased by how engaged the students were and by the sense that my work had been worthwhile.",
+            "This time, it was obvious because the students did not use AI to take care of the replies, and because the AI on X did not diligently follow up on replies either. I do not know whether that was fortunate or unfortunate. What seems clear is that it will become less and less noticeable. How long will I be able to find satisfaction in taking a question, understanding it, thinking through an answer, and putting that answer into words?"
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Different from cheating with AI glasses",
+          "paragraphs": [
+            "I think the problem is somewhat different from the much-discussed use of AI glasses to cheat on exams. Passing an exam with AI glasses means secretly and illicitly bringing an AI tool into an assessment where it is prohibited, thereby defeating the assessment. Fake questions use an AI tool to produce questions and meet a metric by taking advantage of someone else’s goodwill.",
+            "One is clear cheating: it breaks a rule against using AI, and the person should be caught and punished. Fake questions, on the other hand, do not break the law, and there is no clear boundary defining how much AI use is acceptable. Sincerity cannot be measured in numbers. And if the exchange were polite and the deception went unnoticed, it might not even seem like a major problem."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "A word of thanks",
+          "paragraphs": [
+            "Looking back, I think this bitterness began with the rudeness of receiving no thanks after answering questions on X or by email.",
+            "Someone has spent time on something I wanted to know, and I acknowledge that I received their answer. Without that human interaction, the person answering is treated not as a player but as an NPC. I think that is what makes it unpleasant.",
+            "We are entering a world where, whenever we receive a question, we must wonder whether the questioner is genuinely curious—or even human. I do not know how to remove all that doubt. I only hope that asking and answering questions, at least between people, remains a matter of mutual courtesy: someone asks, receives an answer, and says thank you, making the other person willing to help again. As the dead internet approaches, a word of thanks seems all the more precious."
+          ]
+        }
+      ],
+      "source_hash": "53abf1eb05dae0482763a0d426c8772583ae89bee8071c7a9aed5133dc493a4d",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/11/15/%ea%b6%81%ea%b8%88%ed%95%98%ec%a7%80-%ec%95%8a%ec%9d%80-%ec%a7%88%eb%ac%b8%eb%93%a4-%ea%b5%bf%ed%95%98%ed%8a%b8%ec%9d%98-%eb%b2%95%ec%b9%99-ai-%ec%a0%88%eb%a7%9d%ed%8e%b8/",
+      "standfirst": "After a guest lecture, a series of oddly similar emails made me wonder what happens when AI makes it almost effortless to meet a measure without fulfilling its purpose.",
+      "status": "ready",
+      "title": "Questions Nobody Wants Answered: Goodhart’s Law in the Age of AI",
+      "wordpress_id": 2001433
+    },
+    "2001443": {
+      "generated_at": "2026-12-19T12:53:42+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-12-02T21:45:07",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-12-02T21:45:07",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "A moving target",
+          "paragraphs": [
+            "Since ChatGPT appeared, English-language discussions of AI writing have focused on signs such as the words “delve” and “underscoring” and increased use of the em dash. Korean poses different challenges: it is an agglutinative language with complex combinations of particles and endings, flexible spacing conventions, and punctuation and honorific systems unlike those of English. Detectors developed primarily for English often perform much worse when applied directly to Korean.",
+            "The seven studies reviewed here fall into three groups: early work on surface clues in 2024-generation models; later work on structural features and AI-edited text; and studies tracking changes in real-world academic abstracts. Together, they suggest that the traces associated with AI writing change with model generations, genres and the ways people use the technology."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Surface clues in 2024-generation models",
+          "paragraphs": [
+            "Early Korean detection studies examined models widely used in the first half to middle of 2024, including early GPT-4o, Llama 3.1, Qwen2 and Solar-1. Although these models produced fairly fluent Korean, their punctuation, spacing and short conversational text often retained conspicuous surface habits.",
+            "KatFishNet, by Park et al. at Yonsei University and presented at ACL 2025, introduced KatFish, a multigenre benchmark of 2,094 texts: 470 human-written and 1,624 generated by four LLMs. It covers essays, poetry and academic abstracts generated using gpt-4o-2024-05-13, llama3.1:70b, qwen2:72b-instruct and solar-1-mini-chat.",
+            "Rather than relying on a heavy deep-learning model, the researchers examined spacing patterns, diversity of part-of-speech combinations and comma usage. Comma features—including density, relative position in a sentence and surrounding parts of speech—were the strongest of the three. Comma features alone achieved AUROCs of 78.99% for essays, 77.47% for poetry and 70.41% for abstracts. Combining all features, KatFishNet achieved 94.88%, 73.10% and 75.62%, respectively, an average AUROC 19.78% higher than existing zero-shot detectors.",
+            "XDAC, by Go et al. at the National Security Research Institute, KAIST and Sungkyunkwan University, targeted Korean news comments averaging about 51 characters. Short texts are difficult for existing detectors, yet online spam and attempts to manipulate public opinion often take the form of short comments.",
+            "The researchers assembled 1.3 million human comments and 1 million comments generated by 14 LLMs from seven model families, then used explainable AI to examine token- and character-level patterns. Human comments often contained repeated consonants, irregular symbols and inconsistent spacing. LLM comments tended to leave more standardized punctuation, regular spacing and distinctive line breaks. XDAC achieved an F1 score of 98.5% for detection and 84.3% for attribution among the 14 models. Applied to 5.24 million Naver News comments, it identified 27,029 potentially LLM-generated comments.",
+            "In this period, surface conventions could be highly informative: the models were reasonably fluent in Korean vocabulary and grammar, but often differed from people in where they placed commas or spaces."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Beyond surface clues",
+          "paragraphs": [
+            "As Korean generation improved, later research confronted three questions: whether supervised detectors would hold up across new domains and models; whether they could identify human drafts polished by AI; and whether detected linguistic differences could also guide generation toward more human-like writing."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Unsupervised syntax and semantics",
+          "paragraphs": [
+            "Jeon et al. at Sungkyunkwan University proposed a fully unsupervised framework that combines two structural signals rather than learning surface habits from a particular corpus. TOCSIN measures syntactic cohesion by observing how a text’s semantic representation changes when its tokens are slightly perturbed. SimLLM measures semantic similarity after an LLM rewrites the text, using the tendency for originally LLM-generated text to retain higher similarity on regeneration.",
+            "On a paired dataset of 1,000 pairs spanning news articles, academic abstracts and essays, and four model families—GPT-3.5 Turbo, GPT-4o, HyperCLOVA X and LLaMA-3-8B—the ensemble achieved up to F1 0.963 and AUROC 0.985 without separate training."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Detecting and guiding Korean poetry",
+          "paragraphs": [
+            "Park, Yu and Kim at Chung-Ang University examined the tendency of LLM-generated Korean modern poetry to resemble prose broken into lines. They designed five interpretable formal features that do not depend on punctuation: length, diversity of line-final endings, syntactic connections, irregularity of line length, and adherence to spelling and spacing conventions.",
+            "A lightweight logistic regression classifier trained on these features achieved a mean AUROC of 83.60% in zero-shot extrapolation to seven previously unseen LLMs, 7.76 percentage points above KatFishNet’s 75.84%. The researchers also used the features as prompt guidance for GPT-5.2 and Gemini-3, moving poem length, rhythm and ending distributions closer to those of human poetry. In a blind expert evaluation, guided poems were preferred to baseline outputs. The study also noted generator-specific punctuation patterns, including those of Qwen2-72B."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "KoLing: controlling shortcuts and testing edited text",
+          "paragraphs": [
+            "Kim and Lee at Korea University re-examined earlier evaluation methods. They found substantial surface shortcuts in KatFish, including document-length differences, class imbalance and punctuation-distribution differences. In their account, detectors could be overvalued because they relied on easy clues rather than deeper linguistic differences.",
+            "Their KoLing benchmark contains 50,902 evaluation cases across essays, academic abstracts and newspaper editorials. It uses five models—GPT-4o, Claude-Sonnet-4.6, Solar-Pro3, Qwen2.5-32B and Mistral-Small-24B—and controls length and punctuation distributions to match human writing. It separates human-written text (HWT), fully LLM-generated text (LGT) and human text corrected, polished or paraphrased by an LLM (HLT).",
+            "KatFishNet’s mean AUROC fell from 80.6% on KatFish to 72.9% on KoLing’s fully generated task and 54.6% on the edited-text task, close to the 50% associated with random guessing. XDAC-D, a neural detector specialized for news comments, reached 62.8%–65.0% on longer prose under the shortcut-controlled conditions.",
+            "The researchers’ alternative, KoLingProbe, combines independent subdetectors trained on 47 Korean features across five linguistic levels: phonology (12), morphology (11), syntax (9), semantics (9) and pragmatics (6). One example illustrates the layered differences they examine. A human wrote: “성공율이 낮다고 해도 따지고 보면 함께 해결할 문제거든요. 근데 서로 마음을 알 길이 없어요.” GPT-4o polished it to: “성공률이 낮더라도 함께 해결할 문제라고 생각합니다. 그러나 마음을 알 수 없습니다.”",
+            "Both passages say, roughly, that even if the success rate is low, it is a problem to solve together, but the parties cannot know each other’s feelings. The human version mixes the nonstandard spelling 성공율 with conversational endings, the idiom 알 길이 없다, the informal connector 근데 and the 해요 style. The edited version uses the standard spelling 성공률, replaces the idiom with the plainer 알 수 없다, and adopts the formal 그러나 and ~습니다. The authors describe this as a tendency toward standardized spelling and a more uniform formal register.",
+            "Running on CPU alone, KoLingProbe outperformed the comparison systems, with AUROCs of 88.3% for fully generated text, 74.0% for edited text and 81.1% overall. Morphology made the largest individual contribution among the five levels.",
+            "Genre also mattered. Academic abstracts were the hardest for all detectors: KoLingProbe reached 74.0% on fully generated abstracts and 66.9% on edited abstracts, compared with 99.6% on fully generated newspaper editorials and 91.2% on fully generated student essays. The study attributes the difficulty to the strict, standardized style of abstracts, which narrows the space between human and AI expression."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Why detector scores need caution",
+          "paragraphs": [
+            "In KoLing, even the strongest fine-tuned neural model, XLM-RoBERTa, fell to random-level performance when Korean typos were introduced into just 3% of test text. Detectors that over-suspect styles unlike their training distribution also risk falsely labeling non-native writers, dialect speakers or writers accustomed to normative prose as AI authors. Liang et al. reported false positives for non-native English essays in 2023.",
+            "Using an automated detector score alone for a high-stakes decision, such as an academic misconduct finding, is risky."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Changes in published academic abstracts",
+          "paragraphs": [
+            "Two 2026 studies examined Korean Citation Index (KCI) abstracts over different periods, tracing changes outside laboratory benchmarks.",
+            "Koo, Kim and Kim analyzed approximately 880,000 Korean- and English-language abstracts published in KCI humanities and social-science journals from 2004 to 2024. Using trends through 2021–2022 to predict expected 2024 word frequencies, they tracked vocabulary occurring well above expectation.",
+            "English abstracts showed sharp increases after 2023 in stylistic words such as “additionally,” “underscoring” and “aligning,” echoing patterns reported in English-language science and engineering papers. By 2024, Korean abstracts had begun to show increases in modifiers and demonstratives such as 중요한 and 이러한, and evaluative or summarizing expressions such as 시사한다 and 강조한다, but the changes remained smaller than in English.",
+            "Aron Lee extended observation through August 2026, analyzing 398,296 Korean KCI abstracts and a comparison group of 47,165 Vietnamese abstracts. After normalizing vocabulary at the morpheme level, Lee found virtually no change in Korean abstracts in 2023, followed by a sharp movement beginning in the second half of 2024 and a steep rise throughout 2025. By mid-2026, the measure had plateaued at about four times its pre-2023 baseline.",
+            "The study’s conservative lower-bound estimates of the share of Korean abstracts influenced by LLMs rose from 3.5% in 2024 to 10.5% in 2025 and 16.1% in 2026 using a single-word measure. Using a split-half set, the estimates were 7.8%, 20.6% and 33.0%. Applying the Holzwarth estimator under the same conditions yielded 41.9% for 2025 and 72.1% for 2026.",
+            "Vocabulary and register changed as well. In 2026, 시사하다 appeared in 21.4% of Korean abstracts, about four times its expected frequency of 5.3%. The previously common, plainer verb 알아보다 fell to one quarter of its historical trend.",
+            "Comparison with English abstracts from the same papers placed the English shift about a year earlier. Translation-style markers decreased, which the author took as evidence against a simple machine-translation explanation. The interpretation is that, as more fluent Korean LLMs spread after the second half of 2024, Korean researchers increasingly used them to write or polish abstracts in their own language."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "AI style is not a fixed fingerprint",
+          "paragraphs": [
+            "Taken together, the studies describe a moving target. Comma and spacing clues that worked for some mid-2024 models weakened in the 2026 benchmark, while studies ending in 2024 and mid-2026 captured very different stages of change in academic abstracts. The distinction between generating a text from scratch and polishing a human draft also matters, especially in standardized genres such as abstracts.",
+            "Surface habits may belong to individual models rather than LLMs as a whole. Hwang Seok-jun’s 2026 stylometric comparison of abstracts and introductions produced by GPT-5.1, Claude 4.5 Sonnet and Gemini 3 Pro found model-specific patterns in commas, conjunctions and lists. The poetry study likewise reported punctuation habits associated with particular generators.",
+            "In our separate study of the Korean middle dot (·, U+00B7), we asked the same 200 Korean questions of 52 commercial API models. The proportion of responses containing a middle dot ranged from 0.0% for gpt-4o-mini to 74.4% for gpt-5-mini, with differences of tens of percentage points even between adjacent model generations from the same company.",
+            "Judging a passage as AI-written simply because it contains a particular word or punctuation mark is therefore dangerous. Understanding Korean LLM text requires considering the model and period, the genre, and whether AI created the text or edited a human draft."
+          ]
+        },
+        {
+          "bullets": [
+            "Go, W., Kim, H., Oh, A., & Kim, Y. (2025). XDAC: XAI-driven detection and attribution of LLM-generated news comments in Korean. Proceedings of ACL 2025, 22728–22750. https://doi.org/10.18653/v1/2025.acl-long.1108",
+            "Jeon, H., Park, M., Choi, Y., & Park, E. (2026). Unsupervised detection of LLM-generated text in Korean using syntactic and semantic cues. Findings of EACL 2026, 1504–1518. https://doi.org/10.18653/v1/2026.findings-eacl.77",
+            "Kim, S., & Lee, S. (2026). Beyond surface cues: Robust LLM-generated Korean text detection. arXiv preprint. https://arxiv.org/abs/2610.22940",
+            "Koo, S., Kim, G., & Kim, B. (2026). Lexical changes in academic abstracts in Korean humanities and social sciences following the commercialization of LLMs. Language and Information, 30(1), 1–24. https://doi.org/10.29403/li.30.1.1",
+            "Lee, A. (2026). An LLM-associated register shift in Korean journal abstracts: A morphology-aware excess-vocabulary study, 2018–2026. arXiv preprint. https://arxiv.org/abs/2609.07447",
+            "Liang, W., Yuksekgonul, M., Mao, Y., Wu, E., & Zou, J. (2023). GPT detectors are biased against non-native English writers. Patterns, 4(7), 100779. https://doi.org/10.1016/j.patter.2023.100779",
+            "Park, K., Yu, S., & Kim, Y. (2026). Detecting and guiding LLM-generated Korean poetry with interpretable form-level features. arXiv preprint, accepted to Findings of EMNLP 2026. https://arxiv.org/abs/2608.28986",
+            "Park, S., Kim, S., Kim, D.-K., & Han, Y.-S. (2025). KatFishNet: Detecting LLM-generated Korean text through linguistic feature analysis. Proceedings of ACL 2025, 21189–21222. https://doi.org/10.18653/v1/2025.acl-long.1030"
+          ],
+          "heading": "References",
+          "paragraphs": []
+        }
+      ],
+      "source_hash": "fff3bb055771cf49c8f3356428bc6ed309b2325eaf3fe2e88eea80132de3e850",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/12/02/ai%ea%b0%80-%ec%93%b4-%ed%95%9c%ea%b5%ad%ec%96%b4-%ec%a0%95%eb%a7%90-%ed%8b%b0%ea%b0%80-%eb%82%a0%ea%b9%8c-20242026%eb%85%84-%ed%95%9c%ea%b5%ad%ec%96%b4-llm-%ed%85%8d%ec%8a%a4%ed%8a%b8-%ed%83%90/",
+      "standfirst": "Seven studies from 2025 and 2026 trace changing signs of LLM-generated Korean, from punctuation and spacing to deeper linguistic patterns and shifts in published academic abstracts.",
+      "status": "ready",
+      "title": "Can You Tell When AI Writes Korean?",
+      "wordpress_id": 2001443
+    },
+    "2001446": {
+      "generated_at": "2026-12-19T12:53:01+00:00",
+      "model": "gpt-6.1-terra",
+      "original_modified_at": "2026-12-14T13:46:22",
+      "prompt_version": "english-post-v1",
+      "published_at": "2026-12-14T11:50:55",
+      "reasoning_effort": "medium",
+      "sections": [
+        {
+          "bullets": [],
+          "heading": "A new kind of retrospective audit",
+          "paragraphs": [
+            "Once an academic paper passed peer review and was published, it effectively entered a safe zone. Peer review was not designed to catch data manipulation or errors, and after publication, a small number of “data detectives” could do little more than compare suspicious papers one by one, using their eyes and manual checks.",
+            "That protection is no longer valid. The Metascience Observatory’s Scaling Forensic Metascience project has begun using automated tools and AI to audit millions of published papers, supplementary files, and graph coordinates retrospectively.",
+            "Feeding an entire paper to an LLM and asking it to guess whether data were manipulated produces too many false positives to be useful. Instead, deterministic code first identifies patterns that are mathematically unlikely to arise by chance. AI then reads the surrounding text to filter out legitimate uses, such as explicitly described simulations or jittering in scatter plots.",
+            "The random number generator (RNG) detection project alone scanned roughly 7.96 million PDFs and identified 389 suspicious papers. Together with other audits, it brought the total on the public list to 482. The RNG filtering covered approximately 7.96 million papers from Europe PMC. Source: Metascience Observatory."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Highly cited papers and top journals are not exempt",
+          "paragraphs": [
+            "The audits are not finding problems only in low-quality journals or paper mills. Three highly cited examples from the public list illustrate the range of cases.",
+            "Duplicated microscopy image regions: Nature Neuroscience (2012, 492 citations). Dickendesher et al. is the most highly cited neuroscience paper currently on the list. An image-scanning tool found that the same cell region appeared in panels representing different experimental conditions in Supplementary Fig. 4a and Fig. 4a. The journal published a formal Expression of Concern last November. A comparison from the Metascience Observatory marks the duplicated cell region with turquoise rectangles.",
+            "Standard errors with the decimal point shifted: American Economic Review (2019, 329 citations). An AI audit compared an appendix table in Giorcelli’s paper with a table in the author’s 2016 doctoral dissertation. All 60 regression coefficients and 24 p-values were unchanged, but all 48 standard errors had changed. Thirty differed only by a one-place shift of the decimal point, a factor of ten—for example, from 0.011 to 0.11. The paper was retracted for a separate reason. The AI audit then expanded to reproduction packages for nine papers by the same author, including one in the Journal of Political Economy.",
+            "RNG values in experimental data: Nature Communications (2022, 228 citations). In a supplementary dataset for Balzer et al.’s single-cell analysis of kidney regeneration, 484 underlying values in qPCR plots for 14 genes matched a normally distributed sequence generated using R’s default random seed, set.seed(123), to seven significant figures. When the generated values are overlaid as turquoise circles on the black experimental data points in Supplementary Fig. S18d, nearly all the points coincide exactly. Source: Metascience Observatory."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "Are random numbers in papers always malicious fraud?",
+          "paragraphs": [
+            "Of the 482 papers on the public list, 65 are in Nature Communications, making it by far the most represented journal. This may be because it is open access, so its files are accessible, and because it strongly requires authors to submit the original Excel source data for every graph at the acceptance stage. Even Dan Elton, who leads the project, wrote when reporting the third paper above that it seemed like such a good study overall that he almost felt sorry to report it.",
+            "I tend to agree that RNG values found in a paper are not necessarily evidence of fraud. If a journal demands raw data from a supplementary experiment conducted years ago, and those data no longer exist, someone somewhere in the laboratory’s chain of command may be tempted to supply something that fits the results already obtained.",
+            "Should there not be room to distinguish outright fraud that fabricates a hypothesis from a minor violation that does not change the result? If we attach the same stigma to the thousands of cases that may emerge, we could exhaust the energy needed to identify truly malicious misconduct."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "A scandal that may come to resemble data breaches",
+          "paragraphs": [
+            "Once one paper is flagged, it is now possible to run checks on a laboratory’s papers from the past 10 to 20 years in a matter of hours. Major scandals will likely follow soon, and I suspect they will take a course similar to personal-data breaches: rather than finding the causes and fixing processes, people will react with anger and blame individuals. Then, when several cases emerge every day, the response will become a weary “Oh, not again.”",
+            "One thing remains: everyone has seen that even papers published years ago can be scrutinized down to a seed value or a decimal point. At the very least, I believe this will reduce research misconduct in the future."
+          ]
+        },
+        {
+          "bullets": [],
+          "heading": "A note on checking AI’s work",
+          "paragraphs": [
+            "I often encounter researchers who feel they cannot use AI in research because hallucinations make it too risky. Of course, AI is not perfect. But if AI can now help uncover errors or misconduct hidden by humans, could it not also help uncover errors hidden in AI’s own output?",
+            "In my own work, I use a “chatbot army” approach, checking results and working toward convergence along the way. If I also verify the work myself until I am confident, with AI’s help, I believe the result can meet the standards of scientific rigor.",
+            "Before submitting a paper, I think it would be very helpful to give the paper and supplementary materials to an AI agent and run a prompt such as: “Run a thorough audit for internal data consistency or fabrication.”"
+          ]
+        }
+      ],
+      "source_hash": "a8baea6b0d17dd1f00b27ddffeda5f495c772bfb21ae1d5edb42f9720efd69a7",
+      "source_url": "https://largelearningmodel.wordpress.com/2026/12/14/ai-%ed%8f%ac%eb%a0%8c%ec%8b%9d-%ea%b0%90%ec%82%ac%ea%b0%80-%ec%98%88%ea%b3%a0%ed%95%98%eb%8a%94-%ed%95%99%ea%b3%84-%ec%97%b0%ea%b5%ac%eb%b6%80%ec%a0%95-%ec%8a%a4%ec%ba%94%eb%93%a4/",
+      "standfirst": "Automated audits are scrutinizing published papers at a scale that was once impossible, raising questions about research misconduct, accountability, and how scientists verify their work.",
+      "status": "ready",
+      "title": "AI Forensic Audits and the Coming Research Misconduct Scandals",
+      "wordpress_id": 2001446
     },
     "202": {
       "generated_at": "2026-08-29T05:41:42+00:00",

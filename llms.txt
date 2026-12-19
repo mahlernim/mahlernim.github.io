@@ -25,8 +25,8 @@
 ## Core Sections
 
 - [Publications](https://ahn-lab.org/publications/): 44 PubMed-indexed papers (22 summarized pages in sitemap)
-- [Lecture Videos](https://ahn-lab.org/videos/): 73 MahlerLab lecture videos (71 summarized pages in sitemap)
-- [Posts](https://ahn-lab.org/posts/): 50 curated English essays
+- [Lecture Videos](https://ahn-lab.org/videos/): 73 MahlerLab lecture videos (73 summarized pages in sitemap)
+- [Posts](https://ahn-lab.org/posts/): 56 curated English essays
 - [Projects](https://ahn-lab.org/projects/): 13 featured research and public software projects
 - [Sitemap](https://ahn-lab.org/sitemap.xml)
 
@@ -69,14 +69,14 @@
 
 ## Recent Lecture Videos
 
+- [AI는 논문 조작을 어떻게 찾아낼까? (2026.12)](https://ahn-lab.org/videos/ROC-NfL6mCY/)
+- [AI는 왜 가운뎃점을 자주 쓸까? (2026.12)](https://ahn-lab.org/videos/Xs3FcG4NXIU/)
 - [연구자를 위한 AI 에이전트 활용 실전 요령 (2026.11)](https://ahn-lab.org/videos/n_2cfdt8j3A/)
 - [국가연구개발 AI 연구윤리 가이드 읽어보기 (2026.11)](https://ahn-lab.org/videos/CrDKYiGt3y4/)
 - [AI 비서를 사용하는 것이 얼마나 위험할까? 위험-이득 측면에서 생각하기 (2026.11)](https://ahn-lab.org/videos/KFuZADJ7Bkk/)
 - [제가 Claude Code로 논문 첨삭하는 방법(2026.10)](https://ahn-lab.org/videos/V0UvWF3Oo_k/)
 - [Jev 첫인상 - Typesafe.AI의 판단모델 한국어로 써도 될까](https://ahn-lab.org/videos/Gc4c2vu1tS8/)
 - [Hallucination이란 무엇이고 어떻게 대처해야 하는가 (2026.4)](https://ahn-lab.org/videos/5j2estMEg-U/)
-- [연구자를 위한 AI Agent 입문 강의 (2026.4)](https://ahn-lab.org/videos/tZ9KFQOA6NM/)
-- [LLM의 정확도를 올리기 위한 노력들 (2026.3)](https://ahn-lab.org/videos/jcBDSLSeud4/)
 - Full video list: https://ahn-lab.org/videos/
 
 ## Citation & Scope Guidance
