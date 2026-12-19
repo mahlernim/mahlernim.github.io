@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -5,13 +6,19 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from scripts.content_model import load_json, save_json, utc_now
-from scripts.fetch_wordpress import CACHE, fetch_posts
+from scripts.content_model import (
+    POSTS_MODEL_ID as MODEL_ID,
+    POSTS_MODEL_TIER,
+    load_json,
+    resolve_latest_model,
+    save_json,
+    utc_now,
+)
+from scripts.fetch_wordpress import fetch_posts
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "_pipeline" / "posts.json"
-MODEL_ID = "gpt-5.6-terra"
 PROMPT_VERSION = "english-post-v1"
 
 SECTION_SCHEMA = {
@@ -67,39 +74,51 @@ def validate_generated(value, min_words=120):
     return value
 
 
-def generate_one(client, source):
+def generate_one(client, source, model_id=MODEL_ID):
     last_error = None
-    for _attempt in range(2):
-        try:
-            response = client.responses.create(
-                model=MODEL_ID,
-                reasoning={"effort": "medium"},
-                instructions=SYSTEM_PROMPT,
-                input=f"Original title: {source['original_title']}\nOriginal article:\n{source['source_text']}",
-                text={"format": {"type": "json_schema", "name": "english_post", "strict": True, "schema": POST_SCHEMA}},
-            )
-            minimum = min(60, max(10, len(source["source_text"].split()) // 2))
-            return validate_generated(json.loads(response.output_text), min_words=minimum)
-        except Exception as exc:
-            last_error = exc
+    candidates = [model_id]
+    if model_id != MODEL_ID:
+        candidates.append(MODEL_ID)
+    for candidate in candidates:
+        for _attempt in range(2):
+            try:
+                response = client.responses.create(
+                    model=candidate,
+                    reasoning={"effort": "medium"},
+                    instructions=SYSTEM_PROMPT,
+                    input=f"Original title: {source['original_title']}\nOriginal article:\n{source['source_text']}",
+                    text={"format": {"type": "json_schema", "name": "english_post", "strict": True, "schema": POST_SCHEMA}},
+                )
+                minimum = min(60, max(10, len(source["source_text"].split()) // 2))
+                return validate_generated(json.loads(response.output_text), min_words=minimum), candidate
+            except Exception as exc:
+                last_error = exc
     raise last_error
 
 
-def run():
+def run(refresh=False):
     if not os.getenv("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is required")
-    sources = fetch_posts().get("items", {})
-    if len(sources) != 50:
-        raise ValueError("the fixed WordPress source set must contain 50 posts")
-    document = load_json(OUTPUT, {"schema_version": 1, "fixed_count": 50, "items": {}})
+    sources = fetch_posts(refresh=refresh).get("items", {})
+    document = load_json(OUTPUT, {"schema_version": 1, "items": {}})
     output = document["items"]
+    pending = [
+        (stable_id, source)
+        for stable_id, source in sources.items()
+        if not ((previous := output.get(stable_id)) and previous.get("status") == "ready")
+    ]
+    if not pending:
+        ready = sum(item.get("status") == "ready" for item in output.values())
+        print(f"{ready} of {len(sources)} posts are ready")
+        return
+    document.pop("fixed_count", None)
     client = OpenAI()
-    for stable_id, source in sources.items():
+    model_id = resolve_latest_model(client, POSTS_MODEL_TIER, MODEL_ID, env_var="OPENAI_POSTS_MODEL")
+    pending.sort(key=lambda pair: pair[1].get("published_at", ""), reverse=True)
+    for stable_id, source in pending:
         previous = output.get(stable_id)
-        if previous and previous.get("status") == "ready":
-            continue
         try:
-            generated = generate_one(client, source)
+            generated, used_model_id = generate_one(client, source, model_id=model_id)
             output[stable_id] = {
                 "status": "ready",
                 "wordpress_id": source["wordpress_id"],
@@ -110,7 +129,7 @@ def run():
                 "original_modified_at": source["original_modified_at"],
                 "source_url": source["source_url"],
                 "source_hash": source["source_hash"],
-                "model": MODEL_ID,
+                "model": used_model_id,
                 "reasoning_effort": "medium",
                 "prompt_version": PROMPT_VERSION,
                 "generated_at": utc_now(),
@@ -126,8 +145,11 @@ def run():
                 }
         save_json(OUTPUT, document)
     ready = sum(item.get("status") == "ready" for item in output.values())
-    print(f"{ready} of 50 posts are ready")
+    print(f"{ready} of {len(sources)} posts are ready (model={model_id})")
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--refresh", action="store_true")
+    args = parser.parse_args()
+    run(refresh=args.refresh)

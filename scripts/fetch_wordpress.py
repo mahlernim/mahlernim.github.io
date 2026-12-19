@@ -1,12 +1,11 @@
 import argparse
 import html
-import json
 from html.parser import HTMLParser
 from pathlib import Path
 
 import requests
 
-from scripts.content_model import save_json, source_hash, utc_now
+from scripts.content_model import load_json, save_json, source_hash, utc_now
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,28 +43,28 @@ def clean_html(value):
     return "\n".join(line for line in lines if line)
 
 
-def fetch_posts(refresh=False, session=requests):
-    if CACHE.exists() and not refresh:
-        cached = json.loads(CACHE.read_text(encoding="utf-8"))
-        if len(cached.get("items", {})) == 50:
-            return cached
+def fetch_posts(refresh=False, session=requests, per_page=50):
+    existing_doc = load_json(CACHE, None)
+    if existing_doc and not refresh and existing_doc.get("items"):
+        return existing_doc
     response = session.get(
         API,
-        params={"per_page": 50, "_fields": "id,date,date_gmt,modified,modified_gmt,slug,link,title,content"},
+        params={"per_page": per_page, "_fields": "id,date,date_gmt,modified,modified_gmt,slug,link,title,content"},
         timeout=30,
     )
     response.raise_for_status()
     posts = response.json()
-    if len(posts) != 50:
-        raise ValueError(f"expected 50 WordPress posts, received {len(posts)}")
-    items = {}
+    if not isinstance(posts, list) or not posts:
+        raise ValueError("expected a non-empty list of WordPress posts")
+    items = dict((existing_doc or {}).get("items", {}))
+    added = 0
     for post in posts:
         stable_id = str(post["id"])
         if stable_id in items:
-            raise ValueError(f"duplicate WordPress ID {stable_id}")
+            continue
         source_text = clean_html(post["content"]["rendered"])
         if len(source_text.split()) < 8:
-            raise ValueError(f"WordPress post {stable_id} has inadequate source text")
+            continue
         items[stable_id] = {
             "wordpress_id": int(post["id"]),
             "original_title": html.unescape(clean_html(post["title"]["rendered"])),
@@ -77,13 +76,26 @@ def fetch_posts(refresh=False, session=requests):
             "source_text": source_text,
             "source_hash": source_hash(source_text),
         }
-    cache = {"schema_version": 1, "fixed_count": 50, "retrieved_at": utc_now(), "items": items}
-    save_json(CACHE, cache)
+        added += 1
+    if added > 0 or not CACHE.exists():
+        cache = {
+            "schema_version": 1,
+            "retrieved_at": utc_now(),
+            "items": items,
+        }
+        save_json(CACHE, cache)
+    else:
+        cache = {
+            "schema_version": 1,
+            "retrieved_at": (existing_doc or {}).get("retrieved_at", ""),
+            "items": items,
+        }
     return cache
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--refresh", dest="refresh", action="store_true", default=True)
+    parser.add_argument("--no-refresh", dest="refresh", action="store_false")
     args = parser.parse_args()
     fetch_posts(refresh=args.refresh)

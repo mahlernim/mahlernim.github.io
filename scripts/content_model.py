@@ -1,10 +1,15 @@
 import hashlib
 import json
+import os
+import re
 from datetime import datetime, timezone
 
 
 PROMPT_VERSION = "academic-hub-v2"
-MODEL_ID = "gpt-5.6-luna"
+MODEL_ID = "gpt-6-luna"
+SUMMARY_MODEL_TIER = "luna"
+POSTS_MODEL_ID = "gpt-6.1-terra"
+POSTS_MODEL_TIER = "terra"
 THEMES = {
     "medical-ai-data-science": {
         "ko": "의료 AI 및 데이터과학",
@@ -26,6 +31,39 @@ STATUS_VALUES = {"ready", "pending_source", "generation_failed"}
 
 def utc_now():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _model_version_key(model_id, tier):
+    match = re.fullmatch(rf"gpt-(\d+(?:\.\d+)*)-{re.escape(tier)}", model_id)
+    if not match:
+        return None
+    parts = [int(part) for part in match.group(1).split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def resolve_latest_model(client, tier, fallback, env_var=None):
+    if env_var:
+        override = os.getenv(env_var, "").strip()
+        if override:
+            return override
+    fallback_key = _model_version_key(fallback, tier) or ()
+    try:
+        models = client.models.list()
+    except Exception:
+        return fallback
+    best_id = None
+    best_key = None
+    for model in getattr(models, "data", None) or models:
+        model_id = getattr(model, "id", "")
+        key = _model_version_key(model_id, tier)
+        if key is None or key < fallback_key:
+            continue
+        if best_key is None or key > best_key:
+            best_id = model_id
+            best_key = key
+    return best_id or fallback
 
 
 def source_hash(text):

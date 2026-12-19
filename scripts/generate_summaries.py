@@ -9,8 +9,10 @@ from scripts.content_model import (
     MODEL_ID,
     PROMPT_VERSION,
     SUMMARY_JSON_SCHEMA,
+    SUMMARY_MODEL_TIER,
     THEMES,
     load_json,
+    resolve_latest_model,
     save_json,
     utc_now,
     validate_summary,
@@ -58,29 +60,33 @@ Primary source text:\n{source_text}
 """
 
 
-def generate(client, kind, item, source_text, effort):
+def generate(client, kind, item, source_text, effort, model_id=MODEL_ID):
     last_error = None
-    for _attempt in range(2):
-        completion = client.chat.completions.create(
-            model=MODEL_ID,
-            reasoning_effort=effort,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": build_user_prompt(kind, item, source_text)},
-            ],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "academic_content_summary",
-                    "strict": True,
-                    "schema": SUMMARY_JSON_SCHEMA,
-                }
-            },
-        )
-        try:
-            return validate_summary(json.loads(completion.choices[0].message.content))
-        except (json.JSONDecodeError, ValueError) as exc:
-            last_error = exc
+    candidates = [model_id]
+    if model_id != MODEL_ID:
+        candidates.append(MODEL_ID)
+    for candidate in candidates:
+        for _attempt in range(2):
+            try:
+                completion = client.chat.completions.create(
+                    model=candidate,
+                    reasoning_effort=effort,
+                    messages=[
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": build_user_prompt(kind, item, source_text)},
+                    ],
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "academic_content_summary",
+                            "strict": True,
+                            "schema": SUMMARY_JSON_SCHEMA,
+                        }
+                    },
+                )
+                return validate_summary(json.loads(completion.choices[0].message.content)), candidate
+            except Exception as exc:
+                last_error = exc
     raise last_error
 
 
@@ -100,7 +106,6 @@ def run(mode, effort):
     videos = load_json(VIDEOS, {})
     content = load_json(CONTENT, {"schema_version": 1, "items": {}})
     output = content["items"]
-    acceptance_output = {"prompt_version": PROMPT_VERSION, "model": MODEL_ID, "items": {}}
 
     candidates = []
     for video_id, item in videos.items():
@@ -117,6 +122,13 @@ def run(mode, effort):
         if mode == "daily" and not needs_generation(output.get(f"publication:{pmid}"), item):
             continue
         candidates.append(("publication", pmid, item))
+
+    model_id = (
+        resolve_latest_model(client, SUMMARY_MODEL_TIER, MODEL_ID, env_var="OPENAI_SUMMARY_MODEL")
+        if candidates
+        else MODEL_ID
+    )
+    acceptance_output = {"prompt_version": PROMPT_VERSION, "model": model_id, "items": {}}
 
     for kind, stable_id, item in candidates:
         key = f"{kind}:{stable_id}"
@@ -136,12 +148,12 @@ def run(mode, effort):
             }
         else:
             try:
-                summary = generate(client, kind, item, source_text, effort)
+                summary, used_model_id = generate(client, kind, item, source_text, effort, model_id=model_id)
                 record = {
                     "status": "ready",
                     "source_hash": item.get("source_hash", ""),
                     "prompt_version": PROMPT_VERSION,
-                    "model": MODEL_ID,
+                    "model": used_model_id,
                     "reasoning_effort": effort,
                     "generated_at": utc_now(),
                     "summary": summary,

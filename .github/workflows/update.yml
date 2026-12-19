@@ -47,6 +47,7 @@ jobs:
         run: |
           python -m scripts.fetch_youtube > /dev/null
           python -m scripts.fetch_pubmed > /dev/null
+          python -m scripts.fetch_wordpress > /dev/null
       - name: Read approved production configuration
         id: config
         shell: bash
@@ -73,11 +74,12 @@ jobs:
           (github.event_name == 'schedule' && steps.config.outputs.approved == 'true') ||
           (github.event_name == 'workflow_dispatch' && inputs.mode != 'acceptance' && inputs.mode != 'posts' && steps.config.outputs.approved == 'true')
         run: python -m scripts.generate_summaries --mode "${{ github.event_name == 'schedule' && 'daily' || inputs.mode }}" --effort "${{ steps.config.outputs.effort }}"
-      - name: Generate fixed English post collection
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'posts'
-        run: |
-          python -m scripts.fetch_wordpress
-          python -m scripts.generate_posts
+      - name: Generate English posts
+        if: >-
+          (github.event_name == 'schedule' && steps.config.outputs.approved == 'true') ||
+          (github.event_name == 'workflow_dispatch' && inputs.mode == 'posts') ||
+          (github.event_name == 'workflow_dispatch' && inputs.mode == 'daily' && steps.config.outputs.approved == 'true')
+        run: python -m scripts.generate_posts
       - name: Build static pages
         run: python build.py --offline
       - name: Validate

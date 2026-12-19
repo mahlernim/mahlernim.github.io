@@ -11,7 +11,7 @@ import build
 from scripts.fetch_wordpress import clean_html, fetch_posts
 from scripts.generate_posts import validate_generated
 from scripts.generate_summaries import needs_generation
-from scripts.content_model import THEMES, source_hash, validate_summary
+from scripts.content_model import MODEL_ID, POSTS_MODEL_ID, THEMES, resolve_latest_model, source_hash, validate_summary
 from scripts.fetch_youtube import _clean_caption, _verified_upload_date, fetch_gemini_video_evidence, fetch_videos
 
 
@@ -209,21 +209,67 @@ def test_wordpress_html_is_reduced_to_safe_text():
     assert "bad" not in cleaned
 
 
-def test_wordpress_fetch_requires_50_unique_items(monkeypatch, tmp_path):
+def test_wordpress_fetch_merges_new_posts_and_preserves_existing(monkeypatch, tmp_path):
+    cache_path = tmp_path / "sources.json"
+    monkeypatch.setattr("scripts.fetch_wordpress.CACHE", cache_path)
+    timestamps = iter(["2026-12-01T00:00:00+00:00", "2026-12-02T00:00:00+00:00", "2026-12-03T00:00:00+00:00"])
+    monkeypatch.setattr("scripts.fetch_wordpress.utc_now", lambda: next(timestamps))
+
+    def make_post(post_id, title, body, modified="2024-01-01T00:00:00"):
+        return {
+            "id": post_id,
+            "date": "2024-01-01T00:00:00",
+            "modified": modified,
+            "link": f"https://example.com/{post_id}",
+            "title": {"rendered": title},
+            "content": {"rendered": f"<p>{body}</p>"},
+        }
+
+    batches = [
+        [
+            make_post(1, "Post 1", "source text " * 10),
+            make_post(2, "Post 2", "other source text " * 10),
+            make_post(3, "Too short", "tiny post"),
+        ],
+        [
+            make_post(1, "Post 1 Edited", "completely changed text " * 10, modified="2026-12-02T00:00:00"),
+            make_post(4, "Post 4", "brand new post content " * 10),
+        ],
+        [
+            make_post(1, "Post 1 Edited Again", "still ignored " * 10, modified="2026-12-03T00:00:00"),
+            make_post(4, "Post 4 Edited", "also ignored " * 10, modified="2026-12-03T00:00:00"),
+        ],
+    ]
+
     class Response:
+        def __init__(self, payload):
+            self.payload = payload
         def raise_for_status(self):
             return None
         def json(self):
-            return [{"id": index, "date": "2024-01-01T00:00:00", "modified": "2024-01-01T00:00:00", "link": f"https://example.com/{index}", "title": {"rendered": f"Post {index}"}, "content": {"rendered": "<p>" + ("source text " * 50) + "</p>"}} for index in range(50)]
+            return self.payload
+
     class Session:
         @staticmethod
         def get(*_args, **_kwargs):
-            return Response()
-    monkeypatch.setattr("scripts.fetch_wordpress.CACHE", tmp_path / "sources.json")
-    result = fetch_posts(session=Session)
-    assert result["fixed_count"] == 50
-    assert len(result["items"]) == 50
-    assert result["items"]["0"]["published_at"] == "2024-01-01T00:00:00"
+            return Response(batches.pop(0))
+
+    first = fetch_posts(refresh=True, session=Session)
+    assert set(first["items"]) == {"1", "2"}
+    assert "fixed_count" not in first
+    assert first["retrieved_at"] == "2026-12-01T00:00:00+00:00"
+
+    second = fetch_posts(refresh=True, session=Session)
+    assert set(second["items"]) == {"1", "2", "4"}
+    assert second["items"]["1"]["original_title"] == "Post 1"
+    assert second["items"]["1"]["original_modified_at"] == "2024-01-01T00:00:00"
+    assert second["retrieved_at"] == "2026-12-02T00:00:00+00:00"
+
+    third = fetch_posts(refresh=True, session=Session)
+    assert set(third["items"]) == {"1", "2", "4"}
+    assert third["items"]["1"]["original_title"] == "Post 1"
+    assert third["items"]["4"]["original_title"] == "Post 4"
+    assert third["retrieved_at"] == "2026-12-02T00:00:00+00:00"
 
 
 def test_generated_post_validation_rejects_disclosure_and_html():
@@ -246,15 +292,70 @@ def test_pages_config_excludes_internal_data():
     assert "data" in config
 
 
-def test_partial_post_collection_is_not_published(monkeypatch, tmp_path):
+def test_only_ready_posts_are_published_without_fixed_count_gate(monkeypatch, tmp_path):
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "DATA", ROOT / "data")
     monkeypatch.setattr(build, "PIPELINE", tmp_path / "_pipeline")
     monkeypatch.setattr(build, "TEMPLATES", ROOT / "templates")
     (tmp_path / "_pipeline").mkdir()
-    (tmp_path / "_pipeline" / "posts.json").write_text(json.dumps({"items": {"1": {"status": "ready", "wordpress_id": 1, "published_at": "2024-01-01", "title": "Partial"}}}), encoding="utf-8")
+    (tmp_path / "_pipeline" / "posts.json").write_text(json.dumps({"items": {
+        "1": {"status": "ready", "wordpress_id": 1, "published_at": "2024-01-01", "original_modified_at": "2024-01-02", "title": "Published Post", "standfirst": "Summary", "sections": []},
+        "2": {"status": "generation_failed", "wordpress_id": 2, "published_at": "2024-01-03", "title": "Failed Post"},
+    }}), encoding="utf-8")
     build.build_site(offline=True)
-    assert "Partial" not in (tmp_path / "posts" / "index.html").read_text(encoding="utf-8")
+    posts_html = (tmp_path / "posts" / "index.html").read_text(encoding="utf-8")
+    sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    assert "Published Post" in posts_html
+    assert "Failed Post" not in posts_html
+    assert "<loc>https://ahn-lab.org/posts/1/</loc>" in sitemap
+    assert "<loc>https://ahn-lab.org/posts/2/</loc>" not in sitemap
+
+
+def test_resolve_latest_model_selects_highest_clean_tier_and_falls_back(monkeypatch):
+    class FakeModels:
+        def __init__(self, ids):
+            self.ids = ids
+        def list(self):
+            return types.SimpleNamespace(data=[types.SimpleNamespace(id=mid) for mid in self.ids])
+
+    class FakeClient:
+        def __init__(self, ids):
+            self.models = FakeModels(ids)
+
+    class FailingModels:
+        def list(self):
+            raise RuntimeError("network error")
+
+    class FailingClient:
+        def __init__(self):
+            self.models = FailingModels()
+
+    available = [
+        "gpt-5.6-terra",
+        "gpt-6.1-terra",
+        "gpt-6.1-terra-2026-10-01",
+        "gpt-6.2-terra",
+        "gpt-6.10-terra",
+        "gpt-7-terra-realtime",
+        "gpt-6-luna",
+    ]
+    client = FakeClient(available)
+    monkeypatch.delenv("OPENAI_POSTS_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_SUMMARY_MODEL", raising=False)
+    assert resolve_latest_model(client, "terra", "gpt-6.1-terra", env_var="OPENAI_POSTS_MODEL") == "gpt-6.10-terra"
+    assert resolve_latest_model(client, "luna", "gpt-6-luna", env_var="OPENAI_SUMMARY_MODEL") == "gpt-6-luna"
+
+    monkeypatch.setenv("OPENAI_POSTS_MODEL", "gpt-6.2-terra")
+    assert resolve_latest_model(client, "terra", "gpt-6.1-terra", env_var="OPENAI_POSTS_MODEL") == "gpt-6.2-terra"
+    monkeypatch.delenv("OPENAI_POSTS_MODEL", raising=False)
+
+    assert resolve_latest_model(FailingClient(), "terra", "gpt-6.1-terra") == "gpt-6.1-terra"
+    assert resolve_latest_model(FakeClient(["gpt-5.6-terra"]), "terra", "gpt-6.1-terra") == "gpt-6.1-terra"
+
+    approval = json.loads((ROOT / "prompts" / "approval.json").read_text(encoding="utf-8"))
+    assert MODEL_ID == "gpt-6-luna"
+    assert POSTS_MODEL_ID == "gpt-6.1-terra"
+    assert approval["model"] == MODEL_ID
 
 
 def test_generation_disclaimer_section_is_not_rendered():
