@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}개인정보처리방침 | {{ author.name }}{% endblock %}
+{% block description %}ahn-lab.org의 정적 웹 호스팅, Cloudflare Web Analytics, Google AdSense 쿠키 안내 및 문의 방법{% endblock %}
+{% block canonical %}{{ base_url }}/privacy/{% endblock %}
+{% block structured_data %}<script type="application/ld+json">{{ breadcrumb_schema([("홈", "/"), ("개인정보처리방침", "/privacy/")]) | tojson }}</script>{% endblock %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="경로"><a href="/">홈</a> / 개인정보처리방침</nav>
+<article class="detail">
+  <header class="page-head">
+    <p class="eyebrow">Privacy Policy</p>
+    <h1>개인정보처리방침</h1>
+    <p class="meta">최종 수정일: 2026-12-19</p>
+  </header>
+  <section>
+    <h2>1. 사이트 운영 및 호스팅</h2>
+    <p>ahn-lab.org는 회원가입이나 댓글 기능 없이 운영되는 정적 웹사이트입니다. 사이트 콘텐츠는 GitHub Pages와 Cloudflare를 통해 제공되며, 보안 및 정상적인 전송을 위해 접속 IP 주소, 브라우저 정보, 요청 경로와 같은 기본적인 서버·네트워크 로그가 호스팅 제공자 정책에 따라 처리될 수 있습니다.</p>
+  </section>
+  <section>
+    <h2>2. 방문 통계 (Cloudflare Web Analytics)</h2>
+    <p>사이트 이용 현황을 파악하기 위해 쿠키를 사용하지 않는 집계형 방문 통계 도구인 Cloudflare Web Analytics를 사용합니다. 개인을 식별하거나 다른 웹사이트에서의 활동을 추적하지 않습니다.</p>
+  </section>
+  <section>
+    <h2>3. 광고 및 제3자 쿠키 (Google AdSense)</h2>
+    <p>ahn-lab.org는 향후 Google AdSense를 통한 최소한의 광고 게재 준비를 위해 소유권 확인 메타 태그와 <code>ads.txt</code>를 유지하고 있습니다. 광고가 게재되는 경우, Google 및 제3자 공급업체는 쿠키를 사용하여 사용자의 이전 방문 기록을 바탕으로 광고를 표시할 수 있습니다.</p>
+    <p>Google의 광고 쿠키 사용으로 Google과 파트너사는 사용자의 본 사이트 및 인터넷의 다른 사이트 방문 정보를 기반으로 광고를 제공할 수 있습니다. 사용자는 <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google 광고 설정</a>에서 맞춤형 광고를 사용 중지하거나, 브라우저 설정에서 쿠키 저장을 제한할 수 있습니다.</p>
+    <p>Google이 파트너 사이트의 정보를 사용하는 방식에 대한 자세한 내용은 <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Google의 정책 안내</a>에서 확인할 수 있습니다.</p>
+  </section>
+  <section>
+    <h2>4. 외부 링크</h2>
+    <p>본 사이트는 PubMed, YouTube, GitHub, Google Scholar, 개인 블로그 등 외부 웹사이트로 연결되는 링크를 포함합니다. 외부 사이트의 개인정보 처리방침은 해당 사이트의 정책을 따릅니다.</p>
+  </section>
+  <section>
+    <h2>5. 운영자 및 문의</h2>
+    <p><strong>운영자</strong>: 안상진 (인제대학교 의과대학 약리학교실)</p>
+    <p>개인정보처리방침이나 사이트 운영에 관한 문의는 아래 버튼으로 이메일 주소를 복사해 연락할 수 있습니다.</p>
+    <div class="link-row">
+      <button type="button" class="email-copy" data-user="sangzinahn" data-domain="gmail.com">이메일 복사</button>
+      <span class="sr-only" id="email-copy-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+</article>
+{% endblock %}

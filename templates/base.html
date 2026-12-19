@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ author.name }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ author.affiliations[0] }}의 연구, 논문, 강의 영상 및 연구 도구{% endblock %}">
+  {% block robots %}{% endblock %}
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
   <link rel="canonical" href="{% block canonical %}{{ base_url }}/{% endblock %}">
   <meta property="og:type" content="website">
@@ -37,5 +38,15 @@
     </nav>
   </header>
   <main id="content" class="container">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <nav class="footer-nav container" aria-label="사이트 안내">
+      <a href="/">홈</a>
+      <a href="/posts/">글</a>
+      <a href="/videos/">영상</a>
+      <a href="/publications/">논문</a>
+      <a href="/projects/">프로젝트</a>
+      <a {% if page == 'privacy' %}aria-current="page"{% endif %} href="/privacy/">개인정보처리방침</a>
+    </nav>
+  </footer>
 </body>
 </html>

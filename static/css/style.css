@@ -112,6 +112,26 @@ section { margin: 22px 0; }
 .standfirst { font: italic 17px/1.45 Georgia, serif; color: #333; }
 .post section { margin: 18px 0; }
 .post p { max-width: 72ch; }
+.site-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding: 14px 0 28px;
+  background: var(--paper);
+}
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.footer-nav a { color: var(--muted); text-decoration: none; }
+.footer-nav a:hover,
+.footer-nav a:focus-visible,
+.footer-nav a[aria-current=page] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 @media (max-width: 700px) {
   .card-grid { grid-template-columns: 1fr; }
