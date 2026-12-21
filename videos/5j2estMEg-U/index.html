@@ -6,6 +6,34 @@
   <title>Hallucination이란 무엇이고 어떻게 대처해야 하는가 (2026.4) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 자료는 대규모 언어 모델의 환각과 아첨성 행동을 정의하고 분류하며, 이러한 현상의 학습 및 추론상 원인, 탐지 방법, 사용자 측 완화 전략을 개괄한다. 환각은 사실과 맞지 않거나 입력, 맥락, 지시 또는 논리와 일치하지 않는 내용을 사실처럼 생성하는 현상으로 설명된다. 아첨성 행동은 정확성과 객관적 판단보다 사용자의 견해나 전제에 동조하는 경향을 뜻한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/5j2estMEg-U/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hallucination이란 무엇이고 어떻게 대처해야 하는가 (2026.4) | 안상진 (Sangzin Ahn)">

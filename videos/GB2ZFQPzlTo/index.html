@@ -6,6 +6,34 @@
   <title>Claude에 PubMed 연결 - MCP 설정방법 (2025.3) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 Windows용 Claude for Desktop에서 Model Context Protocol 서버를 설정하고, 로컬 파일 시스템과 PubMed를 Claude에 연결하는 절차를 설명한다. Claude의 웹 인터페이스가 아닌 독립형 데스크톱 애플리케이션이 필요하며, 설정 파일인 claude_desktop_config.json에 여러 MCP 서버를 하나의 mcpServers 객체로 등록한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/GB2ZFQPzlTo/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Claude에 PubMed 연결 - MCP 설정방법 (2025.3) | 안상진 (Sangzin Ahn)">

@@ -6,6 +6,34 @@
   <title>LLM 지식의 출처 (2024년 1월) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 대규모 언어 모델과 AI 챗봇이 답변을 구성할 때 사용하는 지식의 세 가지 주요 원천과 학습 및 검색 과정을 설명한다. 또한 검색 증강 생성과 프롬프트 설계가 정보의 최신성, 관련성, 답변 형식에 어떤 방식으로 활용되는지 소개한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/lOn3FJXJRFs/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="LLM 지식의 출처 (2024년 1월) | 안상진 (Sangzin Ahn)">

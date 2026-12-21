@@ -6,6 +6,34 @@
   <title>Antigravity를 Research Agent로 활용하기 Workshop (2026.1) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 워크숍은 Google Antigravity를 자율형 AI 에이전트 기반 통합개발환경으로 활용하여 과학 연구의 데이터 점검, 통계 분석, 시각화, 보고서 작성, 원고 초안 생성을 연결하는 방법을 시연한다. 핵심 접근은 대화형 챗봇보다 다단계 작업을 계획하고 코드를 실행하는 에이전트를 활용하되, 연구자가 계획과 실행을 검토하는 인간 개입 절차를 유지하는 것이다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/UrHBOn78M1c/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Antigravity를 Research Agent로 활용하기 Workshop (2026.1) | 안상진 (Sangzin Ahn)">

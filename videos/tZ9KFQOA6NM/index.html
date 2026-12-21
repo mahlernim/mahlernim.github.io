@@ -6,6 +6,34 @@
   <title>연구자를 위한 AI Agent 입문 강의 (2026.4) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 발표는 학술 연구에서 대규모 언어 모델 기반 AI 에이전트를 활용하는 방법을 소개하고, 전통적 챗봇과 에이전트의 작동 방식, 프로젝트 설정 요소, 연구 workflow, 인간과 AI의 역할 분담을 설명한다. AI 에이전트는 높은 수준의 목표를 바탕으로 계획을 세우고, 코드를 실행하며, 파일과 외부 도구를 사용하고, 실행 결과에 따라 작업을 반복할 수 있다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/tZ9KFQOA6NM/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="연구자를 위한 AI Agent 입문 강의 (2026.4) | 안상진 (Sangzin Ahn)">

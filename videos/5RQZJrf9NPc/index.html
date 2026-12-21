@@ -6,6 +6,34 @@
   <title>데이터 분석가 LLM (2024년 3월) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 대규모 언어 모델, 특히 코드 실행 환경을 갖춘 ChatGPT의 데이터 분석가 역할과 성능을 설명한다. 이러한 모델은 자연어 지시와 데이터셋을 바탕으로 코드를 작성하고 가상 환경에서 실행하며, 실행 결과와 오류를 읽어 분석을 반복하고 수치 결과, 해석, 시각화를 제시할 수 있다. 영상은 연구와 데이터과학에서 인간 분석가의 역할이 구문 작성에서 분석 방향 설정, 결과 검증, 비판적 사고, 도메인 추론으로 이동할 가능성을 논의한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/5RQZJrf9NPc/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="데이터 분석가 LLM (2024년 3월) | 안상진 (Sangzin Ahn)">
