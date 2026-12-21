@@ -6,6 +6,34 @@
   <title>GPT-3.5 Turbo Fine-Tuning Is Now Available | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="Fine-tuning for GPT-3.5 Turbo can reduce the need for lengthy instructions and examples, although its higher usage cost may limit its value as a cost-saving measure.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/posts/904053/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="GPT-3.5 Turbo Fine-Tuning Is Now Available | 안상진 (Sangzin Ahn)">

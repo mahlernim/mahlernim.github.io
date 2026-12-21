@@ -6,6 +6,34 @@
   <title>똑똑 자가검침 AI · 계량기 숫자를 추정하고 검침일에 자동으로 제출해요</title>
   <meta name="description" content="Android 앱에서 공급사 연결과 검침 제출을 이용하고, iPhone·iPad·컴퓨터에서는 기록·추정·로컬 백업을 웹에서 이어갈 수 있습니다.">
   <link rel="canonical" href="https://ahn-lab.org/ttokttok/">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="똑똑 자가검침 AI">

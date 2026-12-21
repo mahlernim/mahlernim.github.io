@@ -6,6 +6,34 @@
   <title>연구에 Agent가 다가온다 (2025.3) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 자율형 AI 에이전트와 자동화된 과학 연구 시스템의 최근 발전을 설명한다. Sakana AI의 The AI Scientist, OpenAI의 에이전트 구축 도구, Anthropic의 Model Context Protocol을 중심으로 아이디어 생성부터 실험, 논문 작성, 검토까지의 자동화 흐름과 인간 연구자의 역할 변화를 논의한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/laqzHd471yc/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="연구에 Agent가 다가온다 (2025.3) | 안상진 (Sangzin Ahn)">

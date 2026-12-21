@@ -6,6 +6,34 @@
   <title>Context Engineering에 대하여 (2025.7) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 대규모 언어 모델과 에이전트 시스템에서 프롬프트 엔지니어링에서 컨텍스트 엔지니어링으로 관심이 이동하는 배경과 방법을 설명한다. 핵심은 모델의 컨텍스트 창에 필요한 정보만 정확히 선별하고, 구조화하며, 유지하는 것이다. 정보가 부족하거나 부정확하면 실패할 수 있고, 불필요한 정보가 많으면 지연, 비용 증가, 추론 성능 저하가 발생할 수 있다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/5w9KiIbei1c/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Context Engineering에 대하여 (2025.7) | 안상진 (Sangzin Ahn)">

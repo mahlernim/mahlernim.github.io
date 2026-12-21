@@ -4,12 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>개인정보처리방침 | 안상진 (Sangzin Ahn)</title>
-  <meta name="description" content="ahn-lab.org의 정적 웹 호스팅, Cloudflare Web Analytics, Google AdSense 쿠키 안내 및 문의 방법">
+  <meta name="description" content="ahn-lab.org의 정적 웹 호스팅, Cloudflare Web Analytics, Google Analytics 4, Google AdSense 쿠키 안내 및 문의 방법">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/privacy/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="개인정보처리방침 | 안상진 (Sangzin Ahn)">
-  <meta property="og:description" content="ahn-lab.org의 정적 웹 호스팅, Cloudflare Web Analytics, Google AdSense 쿠키 안내 및 문의 방법">
+  <meta property="og:description" content="ahn-lab.org의 정적 웹 호스팅, Cloudflare Web Analytics, Google Analytics 4, Google AdSense 쿠키 안내 및 문의 방법">
   <meta property="og:url" content="https://ahn-lab.org/privacy/">
   <link rel="icon" href="/static/identity/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/identity/apple-touch-icon.png">
@@ -40,15 +68,16 @@
   <header class="page-head">
     <p class="eyebrow">Privacy Policy</p>
     <h1>개인정보처리방침</h1>
-    <p class="meta">최종 수정일: 2026-12-19</p>
+    <p class="meta">최종 수정일: 2026-12-21</p>
   </header>
   <section>
     <h2>1. 사이트 운영 및 호스팅</h2>
     <p>ahn-lab.org는 회원가입이나 댓글 기능 없이 운영되는 정적 웹사이트입니다. 사이트 콘텐츠는 GitHub Pages와 Cloudflare를 통해 제공되며, 보안 및 정상적인 전송을 위해 접속 IP 주소, 브라우저 정보, 요청 경로와 같은 기본적인 서버·네트워크 로그가 호스팅 제공자 정책에 따라 처리될 수 있습니다.</p>
   </section>
   <section>
-    <h2>2. 방문 통계 (Cloudflare Web Analytics)</h2>
-    <p>사이트 이용 현황을 파악하기 위해 쿠키를 사용하지 않는 집계형 방문 통계 도구인 Cloudflare Web Analytics를 사용합니다. 개인을 식별하거나 다른 웹사이트에서의 활동을 추적하지 않습니다.</p>
+    <h2>2. 방문 통계 (Cloudflare Web Analytics · Google Analytics 4)</h2>
+    <p>사이트 이용 현황을 파악하기 위해 쿠키를 사용하지 않는 집계형 방문 통계 도구인 Cloudflare Web Analytics와 함께 Google Analytics 4를 사용합니다. Google Analytics 4는 페이지 조회수, 방문 경로 등 집계형 통계를 처리하며, URL 쿼리 문자열은 전송하지 않습니다.</p>
+    <p>사용자는 브라우저 설정에서 쿠키 저장을 제한하거나 <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener noreferrer">Google Analytics 차단 브라우저 부가기능</a>을 통해 방문 통계 수집을 거부할 수 있습니다. 또한 <code>/ttokttok/app/</code> 로컬 웹 앱은 오프라인 보안 정책에 따라 외부 방문 통계 스크립트를 로드하지 않습니다.</p>
   </section>
   <section>
     <h2>3. 광고 및 제3자 쿠키 (Google AdSense)</h2>

@@ -6,6 +6,34 @@
   <title>Claude Artifact 공유 및 리믹스 기능 소개 (2024.7) | 안상진 (Sangzin Ahn)</title>
   <meta name="description" content="이 영상은 Anthropic의 Claude 3.5 Artifacts 기능을 시연하고, 자연어 프롬프트로 만든 웹 애플리케이션을 게시, 공유, 리믹스하는 과정을 설명한다. 발표자는 한국어 텍스트 음성 변환 도구를 사례로 사용해 로컬 Python 프로그램에서 브라우저 기반 React 애플리케이션으로 전환하는 과정을 보여주며, 프롬프트 기반 애플리케이션 제작이 프로그래밍 교육의 필요성에 미칠 영향을 논의한다.">
   <meta name="google-adsense-account" content="ca-pub-4628399954212784">
+  <script>
+    (function () {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+      function cleanUrl(value) {
+        if (!value) return "";
+        try {
+          var url = new URL(value, location.origin);
+          return url.origin + url.pathname;
+        } catch (error) {
+          return "";
+        }
+      }
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("js", new Date());
+      gtag("config", "G-5EM1GENY47", {
+        cookie_domain: location.hostname,
+        cookie_prefix: "ahnlab",
+        page_location: cleanUrl(location.href),
+        page_referrer: cleanUrl(document.referrer)
+      });
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=G-5EM1GENY47";
+      document.head.appendChild(script);
+    })();
+  </script>
   <link rel="canonical" href="https://ahn-lab.org/videos/hSgHmk2XsRs/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Claude Artifact 공유 및 리믹스 기능 소개 (2024.7) | 안상진 (Sangzin Ahn)">
