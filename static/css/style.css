@@ -73,6 +73,7 @@ section { margin: 22px 0; }
 .section-heading > a { font-size: 13px; }
 .plain-list { margin: 0; padding-left: 19px; }
 .announcement { border-left: 3px solid var(--ink); margin: 11px 0 0; padding: 6px 10px; background: var(--paper); }
+.announcement-recruitment { border-left-color: var(--accent); }
 .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
 .card { border-bottom: 1px solid var(--line); padding-bottom: 5px; }
 .card a { text-decoration: none; }

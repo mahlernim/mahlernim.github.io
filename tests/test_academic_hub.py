@@ -397,6 +397,18 @@ def test_profile_email_is_obfuscated_and_research_interests_are_current():
     assert "LLM Applications in Medical Research" not in page
 
 
+def test_homepage_links_permanent_graduate_recruitment_doc():
+    build.build_site(offline=True)
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    doc_url = build.AUTHOR["recruitment"]["url"]
+    assert page.count(doc_url) == 2
+    assert 'class="announcement announcement-recruitment"' in page
+    assert "의료언어모델 연구실" in page
+    assert page.index("announcement-recruitment") < page.index('<p class="announcement">정말 죄송하게도')
+    llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+    assert doc_url in llms
+
+
 def test_project_descriptions_are_korean_on_home_and_project_pages():
     build.build_site(offline=True)
     for path in [ROOT / "index.html", ROOT / "projects" / "index.html"]:
