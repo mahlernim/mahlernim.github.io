@@ -73,6 +73,7 @@ section { margin: 22px 0; }
 .section-heading > a { font-size: 13px; }
 .plain-list { margin: 0; padding-left: 19px; }
 .announcement { border-left: 3px solid var(--ink); margin: 11px 0 0; padding: 6px 10px; background: var(--paper); }
+.announcement-recruitment { border-left-color: var(--accent); }
 .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
 .card { border-bottom: 1px solid var(--line); padding-bottom: 5px; }
 .card a { text-decoration: none; }
@@ -131,20 +132,6 @@ section { margin: 22px 0; }
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.ad-slot {
-  margin: 28px 0 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  overflow-x: hidden;
-}
-.ad-slot-label {
-  margin: 0 0 8px;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 @media (max-width: 700px) {

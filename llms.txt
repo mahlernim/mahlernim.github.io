@@ -19,6 +19,7 @@
 - **YouTube (MahlerLab)**: https://www.youtube.com/@MahlerLab
 - **YouTube lecture playlist**: https://youtube.com/playlist?list=PL0TnWnPQhDj2-TOwiz_ZhY2Sdurimss2Q
 - **Blog (LargeLearningModel)**: https://largelearningmodel.wordpress.com/
+- **Graduate student recruitment (대학원생 모집)**: https://docs.google.com/document/d/1tMl9fkAbts_BhJCJV_lryNhtBy8SyIwNTN3dBW9iSAs/edit
 - **GitHub**: https://github.com/mahlernim
 - **Master software & site directory (웹사이트 목록)**: https://sites.mahler83.net/ ([llms.txt](https://sites.mahler83.net/llms.txt))
 
