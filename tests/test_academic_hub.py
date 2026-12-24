@@ -617,42 +617,24 @@ def test_llms_txt_generated_with_canonical_metadata_and_links():
     assert "llms.txt" in workflow
 
 
-def test_adsense_slot_only_on_post_and_ready_video_details():
+def test_academic_hub_pages_have_no_adsense_slots():
     build.build_site(offline=True)
-    slot_id = "8733756047"
-
-    # Ad-free pages
-    ad_free_paths = [
+    pages = [
         ROOT / "index.html",
         ROOT / "posts" / "index.html",
         ROOT / "videos" / "index.html",
         ROOT / "publications" / "index.html",
         ROOT / "projects" / "index.html",
         ROOT / "privacy" / "index.html",
+        *sorted((ROOT / "posts").glob("*/index.html")),
+        *sorted((ROOT / "videos").glob("*/index.html")),
+        *sorted((ROOT / "publications").glob("*/index.html")),
     ]
-    sample_pub = next((ROOT / "publications").glob("*/index.html"))
-    ad_free_paths.append(sample_pub)
-    for page in ad_free_paths:
+    assert pages
+    for page in pages:
         text = page.read_text(encoding="utf-8")
         assert "data-ad-slot" not in text, f"Unexpected ad slot in {page}"
         assert "adsbygoogle.js" not in text, f"Unexpected adsbygoogle.js in {page}"
-
-    # Post detail pages must have exactly 1 slot
-    sample_post = next((ROOT / "posts").glob("*/index.html"))
-    post_html = sample_post.read_text(encoding="utf-8")
-    assert post_html.count(f'data-ad-slot="{slot_id}"') == 1
-    assert post_html.count("adsbygoogle.js") == 1
-
-    # Ready video detail pages must have exactly 1 slot; non-ready pages must have 0
-    ready_seen = False
-    for vpage in sorted((ROOT / "videos").glob("*/index.html")):
-        vhtml = vpage.read_text(encoding="utf-8")
-        if 'name="robots" content="noindex, follow"' in vhtml:
-            assert "data-ad-slot" not in vhtml, f"Unexpected ad slot on pending video {vpage}"
-            assert "adsbygoogle.js" not in vhtml
-        else:
-            assert vhtml.count(f'data-ad-slot="{slot_id}"') == 1, f"Missing slot on {vpage}"
-            assert vhtml.count("adsbygoogle.js") == 1
-            ready_seen = True
-    assert ready_seen
+    assert not (ROOT / "templates" / "ad_slot.html").exists()
+    assert (ROOT / "ads.txt").is_file()
 
