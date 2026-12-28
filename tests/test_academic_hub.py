@@ -91,6 +91,12 @@ def test_scholar_relay_landing_is_complete_in_all_supported_languages():
         "Audio-Zusammenfassung", "Resumo em Áudio", "音频概览",
     ]:
         assert official_term in script
+    sitemap = (landing / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://ahn-lab.org/scholar-relay/</loc>" in sitemap
+    assert "?lang=" not in sitemap
+    assert '<link rel="canonical" href="https://ahn-lab.org/scholar-relay/">' in html
+    assert '<link rel="alternate" hreflang="en" href="https://ahn-lab.org/scholar-relay/">' in html
+    assert '<link rel="alternate" hreflang="x-default" href="https://ahn-lab.org/scholar-relay/">' in html
 
 
 def test_generated_pages_have_canonical_and_no_secret_marker():
