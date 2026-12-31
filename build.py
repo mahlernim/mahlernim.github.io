@@ -49,6 +49,11 @@ AUTHOR = {
 
 PROJECTS = [
     {
+        "name": "2026년 AI 에이전트 회고",
+        "url": "/reflection-2026/",
+        "description": "코딩 에이전트 2,047세션과 상시 비서 2종으로 보낸 한 의대 연구자의 2026년 단일 사례 회고록입니다.",
+    },
+    {
         "name": "Jev 한국어·의학 문항 평가",
         "url": "https://ahn-lab.org/jev-korean-benchmark/",
         "description": "TypeSafe Jev의 한국어 이해와 의학 문항 응답을 공개 데이터셋의 100문항 표본으로 살펴보고, 정확도·응답 시간·비용과 재현 자료를 공개했습니다.",
@@ -184,7 +189,7 @@ def build_site(offline=False):
 
 
 def write_sitemap(videos, publications, posts):
-    routes = [(route, "") for route in ["/", "/posts/", "/videos/", "/publications/", "/projects/", "/privacy/", "/google-timeline-visualizer/", "/ttokttok/", "/scholar-relay/", "/jev-korean-benchmark/"]]
+    routes = [(route, "") for route in ["/", "/posts/", "/videos/", "/publications/", "/projects/", "/privacy/", "/google-timeline-visualizer/", "/ttokttok/", "/scholar-relay/", "/jev-korean-benchmark/", "/reflection-2026/"]]
     routes += [(f"/posts/{item['wordpress_id']}/", item.get("original_modified_at", "")[:10]) for item in posts]
     routes += [(f"/videos/{item['video_id']}/", item.get("upload_date", "")[:10]) for item in videos if item.get("generated", {}).get("status") == "ready"]
     routes += [(f"/publications/{item['pmid']}/", "") for item in publications if item.get("generated", {}).get("status") == "ready"]
